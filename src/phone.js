@@ -202,21 +202,6 @@ export class PhoneCallManager {
     this.cb.onSubtitle?.('');
   }
 
-  /**
-   * Permite volver a escuchar la llamada de la noche desde la tablet sin costo de energía.
-   */
-  replayCall() {
-    if (!this.hasCallForNight) return false;
-    if (this.isInitialCall && !this.initialCallFinished) {
-      // Si se reinicia manualmente mientras todavía corría la inicial, marcamos la inicial cerrada
-      this.initialCallFinished = true;
-    }
-    this.stop(false);
-    this.isInitialCall = false;
-    this._beginTalking();
-    return true;
-  }
-
   hangUp(withClick = true) {
     if (this.phase === 'idle' || this.phase === 'done') return false;
     this.stop(withClick);

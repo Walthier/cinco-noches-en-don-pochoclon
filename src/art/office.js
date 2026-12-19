@@ -243,7 +243,6 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     rightLightLevel = rightLight ? 1 : 0,
     leftDoorCooldown = 0,
     rightDoorCooldown = 0,
-    doorDarkness = 0,
     leftAnim = null,
     rightAnim = null,
     blackout = false,
@@ -372,13 +371,12 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     ctx.font = '700 8px monospace';
     ctx.fillText('ALTA TENSIÓN', -187, -138);
 
-    // Luz cálida central de techo (se atenúa casi por completo si hay amenaza en puerta)
-    const officeLit = 1 - clamp(doorDarkness, 0, 1) * 0.92;
+    // Luz cálida central de techo (constante: no avisa visualmente si hay alguien en la puerta)
     const ceilingFlick = safeFlicker(t, 2, reduceFlicker, power < 15 ? 0.25 : 0.72);
-    drawRadialGlow(ctx, 0, -140, 20, 440, `rgba(255, 224, 178, ${(0.18 * ceilingFlick * officeLit).toFixed(3)})`);
+    drawRadialGlow(ctx, 0, -140, 20, 440, `rgba(255, 224, 178, ${(0.18 * ceilingFlick).toFixed(3)})`);
 
     // Luz roja de emergencia pulsando suavemente
-    const emergencyPulse = (reduceFlicker ? 0.14 : 0.08 + (0.12 + (power < 25 ? 0.16 : 0)) * (0.5 + 0.5 * Math.sin(t * 2.6))) * officeLit;
+    const emergencyPulse = reduceFlicker ? 0.14 : 0.08 + (0.12 + (power < 25 ? 0.16 : 0)) * (0.5 + 0.5 * Math.sin(t * 2.6));
     drawRadialGlow(ctx, 0, -280, 10, 520, `rgba(220, 38, 38, ${emergencyPulse.toFixed(3)})`);
 
     // Aparición "El Fundador": silueta pálida y translúcida sobre pared o cartel central
@@ -555,57 +553,6 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
   ctx.restore(); // fin transform cámara
 
   // ==========================
-  // CAPA 3.5: CAPA DE OSCURIDAD POR AMENAZA EN PUERTA
-  // Cuando hay un animatrónico en la puerta, la oficina queda casi a oscuras;
-  // solo se distingue su silueta si el jugador enciende la luz de ese lado.
-  // ==========================
-  if (!blackout && doorDarkness > 0.01) {
-    const darkAlpha = clamp(doorDarkness * 0.88, 0, 0.9);
-    ctx.fillStyle = `rgba(2, 2, 5, ${darkAlpha.toFixed(3)})`;
-    ctx.fillRect(0, 0, w, h);
-
-    // Re-proyectamos sobre la sombra únicamente la puerta iluminada (silueta) y los paneles tenues de pared
-    ctx.save();
-    ctx.translate(w * 0.5 + shakeX, h * 0.5 + shakeY);
-    ctx.scale(scale, scale);
-    ctx.translate(-camX, 0);
-
-    if (leftLightLevel > 0.02) {
-      drawDoorway(ctx, leftDoorX, doorY, doorW, doorH, leftDoor, leftLightLevel, leftAnim, t, false, 0, 'left', reduceFlicker, panX);
-      drawRadialGlow(
-        ctx,
-        leftDoorX + doorW * 0.72,
-        doorY + doorH * 0.52,
-        16,
-        290,
-        `rgba(205, 220, 235, ${(0.16 * leftLightLevel).toFixed(3)})`,
-        'rgba(0,0,0,0)'
-      );
-    }
-    if (rightLightLevel > 0.02) {
-      drawDoorway(ctx, rightDoorX, doorY, doorW, doorH, rightDoor, rightLightLevel, rightAnim, t, false, 0, 'right', reduceFlicker, panX);
-      drawRadialGlow(
-        ctx,
-        rightDoorX + doorW * 0.28,
-        doorY + doorH * 0.52,
-        16,
-        290,
-        `rgba(205, 220, 235, ${(0.16 * rightLightLevel).toFixed(3)})`,
-        'rgba(0,0,0,0)'
-      );
-    }
-
-    // Mantenemos los botones físicos de pared tenuemente visibles en la oscuridad para poder operar puertas/luces
-    ctx.save();
-    ctx.globalAlpha = 0.62;
-    drawWallPanel(ctx, leftPanelX, panelY, panelW, panelH, true, leftDoorTarget, leftLight, false, 'Q', 'Z', leftDoorCooldown);
-    drawWallPanel(ctx, rightPanelX, panelY, panelW, panelH, false, rightDoorTarget, rightLight, false, 'E', 'X', rightDoorCooldown);
-    ctx.restore();
-
-    ctx.restore();
-  }
-
-  // ==========================
   // CAPA 3.7: TINTE FRÍO DE "EL FUNDADOR" (sin destellos con Reducir parpadeo)
   // ==========================
   if (!blackout && fundador && fundador.chillAlpha > 0.005) {
@@ -620,7 +567,7 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
   // ==========================
   if (!blackout) {
     drawFilmGrain(ctx, w, h, reduceFlicker ? 0.03 : 0.068, frameTick);
-    const vig = Math.max(power < 20 ? 0.88 : 0.78, 0.78 + doorDarkness * 0.16);
+    const vig = power < 20 ? 0.88 : 0.78;
     drawVignette(ctx, w, h, vig, '4,2,6');
   } else {
     drawVignette(ctx, w, h, 0.96, '0,0,0');

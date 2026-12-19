@@ -80,7 +80,6 @@ export class GameEngine {
     this.rightLight = false;
     this.leftLightLevel = 0;
     this.rightLightLevel = 0;
-    this.doorDarkness = 0;
     this.knockShake = 0;
     this.posterHonkCooldown = 0;
     this.posterHonkAnim = 0;
@@ -200,7 +199,6 @@ export class GameEngine {
     this.rightLight = false;
     this.leftLightLevel = 0;
     this.rightLightLevel = 0;
-    this.doorDarkness = 0;
     this.doorCooldown = { left: 0, right: 0 };
     this.posterHonkCooldown = 0;
     this.posterHonkAnim = 0;
@@ -271,7 +269,6 @@ export class GameEngine {
     this.rightLight = false;
     this.leftLightLevel = 0;
     this.rightLightLevel = 0;
-    this.doorDarkness = 0;
     this.knockShake = 0;
     this.posterHonkCooldown = 0;
     this.posterHonkAnim = 0;
@@ -521,12 +518,6 @@ export class GameEngine {
 
   hangUpPhone() {
     this.phone.hangUp(true);
-  }
-
-  replayCall() {
-    if (this.mode !== 'playing' || !this.phone.hasCallForNight) return;
-    audio.unlock();
-    this.phone.replayCall();
   }
 
   setEdgeTurn(dir) {
@@ -783,13 +774,8 @@ export class GameEngine {
     this.posterHonkAnim = Math.max(0, this.posterHonkAnim - dt * 4.5);
     this.knockShake = Math.max(0, this.knockShake - dt * 2.4);
 
-    // Transiciones suaves de luz de pasillo y oscurecimiento por amenaza en puerta
-    const hasDoorThreat =
-      this.mode === 'playing' &&
-      Boolean(this.ai.getDoorOccupant('left') || this.ai.getDoorOccupant('right'));
-    const darkSpeed = this.settings.reduceFlicker ? 2.6 : 4.8;
+    // Transiciones suaves de luz de pasillo (sin oscurecimiento visual por presencia en puerta)
     const lightSpeed = this.settings.reduceFlicker ? 5.2 : 14.0;
-    this.doorDarkness = lerp(this.doorDarkness, hasDoorThreat ? 1 : 0, 1 - Math.exp(-darkSpeed * dt));
     this.leftLightLevel = lerp(this.leftLightLevel, this.leftLight ? 1 : 0, 1 - Math.exp(-lightSpeed * dt));
     this.rightLightLevel = lerp(this.rightLightLevel, this.rightLight ? 1 : 0, 1 - Math.exp(-lightSpeed * dt));
 
@@ -1022,7 +1008,6 @@ export class GameEngine {
           rightLightLevel: this.rightLightLevel,
           leftDoorCooldown: this.doorCooldown.left / GAME_CONFIG.DOOR_COOLDOWN_SEC,
           rightDoorCooldown: this.doorCooldown.right / GAME_CONFIG.DOOR_COOLDOWN_SEC,
-          doorDarkness: this.doorDarkness,
           leftAnim: this.ai.getDoorOccupant('left'),
           rightAnim: this.ai.getDoorOccupant('right'),
           blackout: this.mode === 'blackout',

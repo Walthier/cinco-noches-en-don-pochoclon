@@ -141,8 +141,6 @@ export class UIController {
       bellMeta: document.getElementById('bell-meta'),
       btnFryerReset: document.getElementById('btn-fryer-reset'),
       fryerLabel: document.getElementById('fryer-label'),
-      btnReplayCall: document.getElementById('btn-replay-call'),
-      replayCallLabel: document.getElementById('replay-call-label'),
 
       saleritoTutorial: document.getElementById('salerito-tutorial'),
       saleritoTutorialText: document.getElementById('salerito-tutorial-text'),
@@ -825,13 +823,6 @@ export class UIController {
         this.actions.onResetFryer?.();
       });
     }
-    if (e.btnReplayCall) {
-      e.btnReplayCall.addEventListener('pointerdown', (ev) => ev.stopPropagation());
-      e.btnReplayCall.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        this.actions.onReplayCall?.();
-      });
-    }
 
     // Salerito: manivela circular (arrastrar mouse o dedo en círculos sin cerrar la tablet)
     if (e.saleritoPanel) {
@@ -1083,15 +1074,9 @@ export class UIController {
     });
   }
 
-  setPhoneState(visible, ringing, hasCall = false) {
+  setPhoneState(visible, ringing) {
     this.el.btnHangup.hidden = !visible;
     this.el.btnHangup.textContent = ringing ? '📞 Colgar (sonando...)' : '📞 Cortar llamada';
-    if (this.el.btnReplayCall) {
-      this.el.btnReplayCall.hidden = !hasCall;
-      if (this.el.replayCallLabel) {
-        this.el.replayCallLabel.textContent = visible ? '📞 Reiniciar llamada' : '📞 Escuchar llamada';
-      }
-    }
   }
 
   setSubtitle(text) {

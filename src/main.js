@@ -133,7 +133,6 @@ const ui = new UIController({
   onSkipSaleritoTutorial: () => engine.skipSaleritoTutorial(),
   onRingOrderBell: () => engine.ringOrderBell(),
   onResetFryer: () => engine.resetFryer(),
-  onReplayCall: () => engine.replayCall(),
   onEdgeTurn: (dir) => engine.setEdgeTurn(dir),
   onHangup: () => engine.hangUpPhone(),
   onRetry: () => {
