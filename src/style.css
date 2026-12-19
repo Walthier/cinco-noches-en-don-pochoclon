@@ -698,6 +698,7 @@ body.reduce-flicker .crt-scanlines {
   font-size: 0.74rem;
   font-weight: 700;
   color: #fef2f2;
+  white-space: nowrap;
   z-index: 16;
 }
 
@@ -1369,10 +1370,10 @@ body.reduce-flicker .popcorn-puff {
   }
   .salerito-panel {
     left: 50%;
-    top: max(100px, calc(env(safe-area-inset-top) + 90px));
+    top: max(156px, calc(env(safe-area-inset-top) + 146px));
     transform: translateX(-50%);
     gap: 0.7rem;
-    padding: 0.55rem 0.75rem;
+    padding: 0.5rem 0.72rem;
   }
   .salerito-bucket-col {
     width: 82px;
@@ -1432,9 +1433,11 @@ body.reduce-flicker .popcorn-puff {
     top: max(94px, calc(env(safe-area-inset-top) + 84px));
     left: 50%;
     transform: translateX(-50%);
+    padding: 0.3rem 0.65rem;
+    font-size: 0.7rem;
   }
   .audio-cue {
-    top: max(132px, calc(env(safe-area-inset-top) + 122px));
+    top: max(130px, calc(env(safe-area-inset-top) + 120px));
   }
   .touch-turn {
     top: 72%;
