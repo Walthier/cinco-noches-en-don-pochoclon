@@ -344,6 +344,7 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     ctx.strokeStyle = '#4a4136';
     ctx.lineWidth = 2;
     ctx.stroke();
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '700 9px monospace';
     ctx.fillText('REGLAS', 185, -176);
@@ -365,6 +366,7 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     ctx.beginPath();
     ctx.arc(-214, -174, 4, 0, Math.PI * 2);
     ctx.fill();
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#f59e0b';
     ctx.font = '700 8px monospace';
     ctx.fillText('ALTA TENSIÓN', -187, -138);
