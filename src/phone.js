@@ -40,6 +40,18 @@ export function buildSentenceTimeline(sentences, targetDurationSec = 68, pauseSe
   });
 }
 
+const MALE_VOICE_RE =
+  /\b(tomas|tomás|diego|jorge|raul|raúl|pablo|alvaro|álvaro|alonso|mateo|gonzalo|lorenzo|emilio|alex|sebastian|sebastián|rodrigo|andres|andrés|carlos|federico|roberto|mario|victor|víctor|marcelo|juan|luis|miguel|enrique|antonio|eddy|reed|rocko|male|hombre|masculino)\b|es-(us|es)-x-(esd|esf|eef|eed)/i;
+
+const FEMALE_VOICE_RE =
+  /\b(elena|sabina|helena|laura|paulina|monica|mónica|paloma|dalia|elvira|salome|salomé|catalina|valentina|camila|sofia|sofía|lucia|lucía|isabela|maria|maría|rosa|carmen|conchita|penelope|penélope|lupe|mia|marisol|female|mujer|femenin)/i;
+
+function isLikelyMaleVoice(voice) {
+  if (!voice) return false;
+  const hay = `${voice.name || ''} ${voice.voiceURI || ''}`;
+  return MALE_VOICE_RE.test(hay) && !FEMALE_VOICE_RE.test(hay);
+}
+
 function pickSpanishVoice() {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
   const voices = window.speechSynthesis.getVoices?.() || [];
@@ -50,12 +62,16 @@ function pickSpanishVoice() {
 
   const score = (v) => {
     const lang = (v.lang || '').toLowerCase();
-    const name = (v.name || '').toLowerCase();
+    const hay = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
     let s = 0;
-    if (lang.includes('es-ar') || lang.includes('es-419')) s += 5;
-    else if (lang.includes('es-mx') || lang.includes('es-us')) s += 4;
-    else if (lang.includes('es-es')) s += 3;
-    if (name.includes('natural') || name.includes('google') || name.includes('microsoft')) s += 2;
+    // Prioridad fuerte a voces masculinas en español (Beto es personaje masculino)
+    if (MALE_VOICE_RE.test(hay)) s += 50;
+    if (FEMALE_VOICE_RE.test(hay)) s -= 35;
+
+    if (lang.includes('es-ar') || lang.includes('es-uy') || lang.includes('es-419')) s += 8;
+    else if (lang.includes('es-mx') || lang.includes('es-us')) s += 6;
+    else if (lang.includes('es-es')) s += 4;
+    if (hay.includes('natural') || hay.includes('neural') || hay.includes('google') || hay.includes('microsoft')) s += 2;
     if (v.localService) s += 1;
     return s;
   };
@@ -362,7 +378,9 @@ export class PhoneCallManager {
       utt.voice = this.esVoice;
       utt.lang = this.esVoice.lang || 'es-AR';
       utt.rate = this.callData?.rate ?? PHONE_CONFIG.speechRate;
-      utt.pitch = PHONE_CONFIG.speechPitch;
+      utt.pitch = isLikelyMaleVoice(this.esVoice)
+        ? PHONE_CONFIG.speechPitch
+        : PHONE_CONFIG.speechPitchFallback ?? 0.72;
       utt.volume = this.effectiveVolume;
 
       let settled = false;
