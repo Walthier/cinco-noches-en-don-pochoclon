@@ -16,24 +16,28 @@ export class OrderBellSystem {
   }
 
   reset() {
-    this.maxUses = ORDER_BELL_CONFIG.maxUses;
-    this.usesLeft = ORDER_BELL_CONFIG.maxUses;
+    this.unlimited = Boolean(ORDER_BELL_CONFIG.unlimited) || !Number.isFinite(ORDER_BELL_CONFIG.maxUses);
+    this.maxUses = this.unlimited ? Infinity : ORDER_BELL_CONFIG.maxUses;
+    this.usesLeft = this.maxUses;
     this.cooldown = 0;
   }
 
   canRing() {
-    return this.usesLeft > 0 && this.cooldown <= 0;
+    return (this.unlimited || this.usesLeft > 0) && this.cooldown <= 0;
   }
 
   ring() {
     if (!this.canRing()) return { ok: false };
-    this.usesLeft -= 1;
+    if (!this.unlimited) {
+      this.usesLeft -= 1;
+    }
     this.cooldown = ORDER_BELL_CONFIG.cooldownSeconds;
     return {
       ok: true,
       powerCost: ORDER_BELL_CONFIG.powerCost,
       stunSeconds: ORDER_BELL_CONFIG.divertStunSeconds,
       usesLeft: this.usesLeft,
+      unlimited: this.unlimited,
     };
   }
 
@@ -45,6 +49,7 @@ export class OrderBellSystem {
 
   getSnapshot() {
     return {
+      unlimited: this.unlimited,
       usesLeft: this.usesLeft,
       maxUses: this.maxUses,
       cooldown: this.cooldown,

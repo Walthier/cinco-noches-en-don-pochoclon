@@ -1171,16 +1171,26 @@ export class UIController {
   updateExtras({ bell, fryer, isTabletOpen = false, tabletLocked = false, tabletLockRemaining = 0 } = {}) {
     const e = this.el;
     if (bell && e.btnOrderBell) {
-      const filled = '●'.repeat(Math.max(0, bell.usesLeft));
-      const empty = '○'.repeat(Math.max(0, bell.maxUses - bell.usesLeft));
-      if (e.bellPips) e.bellPips.textContent = filled + empty;
-      if (e.bellMeta) {
-        if (bell.usesLeft <= 0) {
-          e.bellMeta.textContent = 'Sin usos';
-        } else if (bell.cooldown > 0.05) {
-          e.bellMeta.textContent = `${Math.ceil(bell.cooldown)}s`;
-        } else {
-          e.bellMeta.textContent = `${bell.usesLeft}/${bell.maxUses}`;
+      if (bell.unlimited) {
+        if (e.bellPips) e.bellPips.hidden = true;
+        if (e.bellMeta) {
+          e.bellMeta.textContent = bell.cooldown > 0.05 ? `${Math.ceil(bell.cooldown)}s` : 'Lista';
+        }
+      } else {
+        const filled = '●'.repeat(Math.max(0, bell.usesLeft));
+        const empty = '○'.repeat(Math.max(0, bell.maxUses - bell.usesLeft));
+        if (e.bellPips) {
+          e.bellPips.hidden = false;
+          e.bellPips.textContent = filled + empty;
+        }
+        if (e.bellMeta) {
+          if (bell.usesLeft <= 0) {
+            e.bellMeta.textContent = 'Sin usos';
+          } else if (bell.cooldown > 0.05) {
+            e.bellMeta.textContent = `${Math.ceil(bell.cooldown)}s`;
+          } else {
+            e.bellMeta.textContent = `${bell.usesLeft}/${bell.maxUses}`;
+          }
         }
       }
       e.btnOrderBell.disabled = !bell.ready;

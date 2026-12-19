@@ -7,9 +7,10 @@
 import { SALERITO_CONFIG } from './salerito.js';
 
 export const ORDER_BELL_CONFIG = {
-  maxUses: 3, // Máximo 3 usos por noche
-  cooldownSeconds: 30, // Recarga de 30 segundos entre usos
-  powerCost: 2.2, // Pequeño gasto de energía (%) al sonar la campana
+  unlimited: true, // Usos ilimitados
+  maxUses: Infinity,
+  cooldownSeconds: 10, // Recarga rápida de 10 segundos entre usos
+  powerCost: 1.5, // Pequeño gasto de energía (%) al sonar la campana
   divertStunSeconds: 7.5, // Tiempo que queda desviada/retenida la mascota más cercana
   // TODO: opcionalmente reemplazar síntesis Web Audio por muestra en public/audio/order-bell.ogg
   audioTodo: 'TODO: opcionalmente reemplazar campana de pedidos Web Audio por muestra grabada',
@@ -50,24 +51,27 @@ export const POSTER_HONK_CONFIG = {
 };
 
 /**
- * Curva de dificultad de las 5 noches (adaptada a las 5 mascotas del juego):
- * - Noche 1: 0–3, solo la mascota principal (Don Pollo).
- * - Noche 2: 3–5, entra Cono y Salerito (con tutorial y desgaste lento).
- * - Noche 3: 5–7, entra Cheddar.
- * - Noche 4: 7–10, más movimiento y entra El Cascarón.
- * - Noche 5: 9–12, todos activos (requiere estrategia).
+ * Curva de dificultad normalizada de las 5 noches (progresión claramente perceptible noche a noche):
+ * - Noche 1: introducción tranquila (solo Don Pollo, ritmo pausado y margen amplio).
+ * - Noche 2: salto claro (se suman Cono, Salerito con desgaste suave y El Fundador no letal).
+ * - Noche 3: presión media-alta (entra Cheddar, hasta 2 amenazas en puertas y Salerito normal).
+ * - Noche 4: tensión alta (entra El Cascarón, El Fundador pasa a letal, más ritmo y desgaste).
+ * - Noche 5: clímax exigente y estratégico (todos activos a ritmo alto, 100% ganable con gestión).
  */
 export const NIGHTS_CONFIG = [
   {
     number: 1,
     label: 'Noche 1',
     subtitle: 'Turno de prueba',
-    graceSeconds: 14,
-    powerMultiplier: 0.88,
+    graceSeconds: 12,
+    powerMultiplier: 0.84,
+    moveCadenceMult: 0.92,
+    doorPatienceMult: 1.14,
     maxDoorThreats: ANTI_STRESS_CONFIG.maxDoorThreatsNight1To2,
-    levels: { pollo: 2, cono: 0, cheddar: 0, cascaron: 0, salerito: 0, fundador: 0 },
+    levels: { pollo: 3, cono: 0, cheddar: 0, cascaron: 0, salerito: 0, fundador: 0 },
     hourBoost: {
-      3: { pollo: 1 }, // Sube suavemente a 3 (rango 0-3, solo Don Pollo)
+      2: { pollo: 1 },
+      4: { pollo: 1 }, // Don Pollo escala suavemente 3 -> 4 -> 5 (nunca aburrida, siempre justa)
     },
   },
   {
@@ -75,55 +79,63 @@ export const NIGHTS_CONFIG = [
     label: 'Noche 2',
     subtitle: 'La pochoclera del mostrador',
     graceSeconds: 10,
-    powerMultiplier: 0.94,
+    powerMultiplier: 0.92,
+    moveCadenceMult: 1.0,
+    doorPatienceMult: 1.05,
     maxDoorThreats: ANTI_STRESS_CONFIG.maxDoorThreatsNight1To2,
     saleritoDrainMult: SALERITO_CONFIG.night2DrainMultiplier,
-    levels: { pollo: 4, cono: 3, cheddar: 0, cascaron: 0, salerito: 3, fundador: 6 },
+    levels: { pollo: 5, cono: 4, cheddar: 0, cascaron: 0, salerito: 4, fundador: 4 },
     hourBoost: {
-      2: { cono: 1 },
-      4: { pollo: 1, cono: 1 }, // Rango 3-5
+      2: { pollo: 1, cono: 1 },
+      4: { pollo: 1, cono: 1, salerito: 1 },
     },
   },
   {
     number: 3,
     label: 'Noche 3',
     subtitle: 'Salsa hirviendo',
-    graceSeconds: 9,
+    graceSeconds: 8,
     powerMultiplier: 0.98,
+    moveCadenceMult: 1.08,
+    doorPatienceMult: 0.98,
     maxDoorThreats: ANTI_STRESS_CONFIG.maxDoorThreatsNight3Plus,
-    saleritoDrainMult: 0.95,
-    levels: { pollo: 6, cono: 5, cheddar: 5, cascaron: 0, salerito: 5, fundador: 8 },
+    saleritoDrainMult: 0.84,
+    levels: { pollo: 7, cono: 6, cheddar: 6, cascaron: 0, salerito: 6, fundador: 6 },
     hourBoost: {
-      2: { cheddar: 1 },
-      4: { pollo: 1, cono: 1, cheddar: 1, salerito: 1 }, // Rango 5-7
+      2: { pollo: 1, cheddar: 1 },
+      4: { cono: 2, cheddar: 2, salerito: 1 },
     },
   },
   {
     number: 4,
     label: 'Noche 4',
     subtitle: 'Más movimiento',
-    graceSeconds: 8,
-    powerMultiplier: 1.01,
+    graceSeconds: 6,
+    powerMultiplier: 1.04,
+    moveCadenceMult: 1.16,
+    doorPatienceMult: 0.91,
     maxDoorThreats: ANTI_STRESS_CONFIG.maxDoorThreatsNight3Plus,
-    saleritoDrainMult: 1.04,
-    levels: { pollo: 8, cono: 8, cheddar: 7, cascaron: 7, salerito: 7, fundador: 10 },
+    saleritoDrainMult: 1.02,
+    levels: { pollo: 9, cono: 9, cheddar: 9, cascaron: 8, salerito: 9, fundador: 9 },
     hourBoost: {
-      2: { pollo: 1, cono: 1, cascaron: 1 },
-      4: { cheddar: 1, cascaron: 2, salerito: 1 }, // Rango 7-10
+      2: { pollo: 1, cono: 1, cascaron: 2 },
+      4: { cheddar: 2, cascaron: 2, salerito: 2 },
     },
   },
   {
     number: 5,
     label: 'Noche 5',
     subtitle: 'Último turno',
-    graceSeconds: 7,
-    powerMultiplier: 1.04,
+    graceSeconds: 5,
+    powerMultiplier: 1.09,
+    moveCadenceMult: 1.26,
+    doorPatienceMult: 0.85,
     maxDoorThreats: ANTI_STRESS_CONFIG.maxDoorThreatsNight3Plus,
-    saleritoDrainMult: 1.12,
-    levels: { pollo: 10, cono: 10, cheddar: 9, cascaron: 9, salerito: 10, fundador: 12 },
+    saleritoDrainMult: 1.16,
+    levels: { pollo: 12, cono: 12, cheddar: 11, cascaron: 11, salerito: 12, fundador: 12 },
     hourBoost: {
-      2: { cheddar: 1, cascaron: 1, salerito: 1 },
-      4: { pollo: 2, cono: 2, cheddar: 1, cascaron: 1, salerito: 1 }, // Rango 9-12
+      2: { pollo: 2, cono: 2, cheddar: 2, salerito: 1 },
+      4: { pollo: 2, cono: 2, cheddar: 2, cascaron: 2, salerito: 2 },
     },
   },
 ];

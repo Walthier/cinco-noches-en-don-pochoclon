@@ -355,10 +355,12 @@ export class AnimatronicAI {
         continue;
       }
 
-      // Tirada periódica de movimiento (estilo FNaF: roll 1..20 <= level efectivo)
+      // Tirada periódica de movimiento (estilo FNaF: roll 1..20 <= level efectivo, escalado por cadencia de noche)
+      const cadenceMult = this.nightConfig.moveCadenceMult ?? 1.0;
+      const effectiveInterval = def.moveInterval / Math.max(0.5, cadenceMult);
       e.moveTimer += dt;
-      if (e.moveTimer >= def.moveInterval) {
-        e.moveTimer -= def.moveInterval;
+      if (e.moveTimer >= effectiveInterval) {
+        e.moveTimer -= effectiveInterval;
         const effectiveLevel = e.level * aggressionScale;
         const roll = rng() * 20;
         if (roll >= effectiveLevel) continue;
@@ -397,7 +399,11 @@ export class AnimatronicAI {
           e.halfWarned = false;
           e.spotted = false;
           // Garantizar margen de reacción (~1,5 s tras llegar) + pista sonora clara 3–5 s antes del ataque
-          const basePat = lerp(def.basePatience, def.minPatience, clamp((e.level - 1) / 19, 0, 1)) * reactionMult;
+          const nightPatMult = this.nightConfig.doorPatienceMult ?? 1.0;
+          const basePat =
+            lerp(def.basePatience, def.minPatience, clamp((e.level - 1) / 19, 0, 1)) *
+            nightPatMult *
+            reactionMult;
           const minAllowed =
             ANTI_STRESS_CONFIG.minDoorReactionMarginSec + ANTI_STRESS_CONFIG.preAttackAudioLeadMinSec;
           e.doorMax = Math.max(minAllowed, basePat);

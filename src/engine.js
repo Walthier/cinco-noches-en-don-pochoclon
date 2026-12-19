@@ -869,8 +869,10 @@ export class GameEngine {
           const windEvs = this.salerito.windByHold(dt);
           this._handleSaleritoEvents(windEvs);
         }
+        const totalNightSec = GAME_CONFIG.SECONDS_PER_HOUR * GAME_CONFIG.TOTAL_HOURS;
         const salEvs = this.salerito.update(dt, {
           elapsed: this.elapsed,
+          nightProgress: clamp(this.elapsed / totalNightSec, 0, 1),
           blackout: false,
           callActive: initialCallActive,
           drainScale: relaxedActive ? ANTI_STRESS_CONFIG.relaxedAggressionScale : 1.0,

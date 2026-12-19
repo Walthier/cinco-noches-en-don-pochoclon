@@ -33,6 +33,7 @@ export class SaleritoSystem {
     this.windingRecently = 0;
     this.warningNotified = false;
     this.pausedByCall = false;
+    this.nightProgress = 0;
   }
 
   applyLevelDelta(delta) {
@@ -52,8 +53,10 @@ export class SaleritoSystem {
 
   get effectiveDrainPerSec() {
     if (!this.active || this.level <= 0) return 0;
-    const levelFactor = 0.62 + (this.level / 20) * 0.78;
-    return SALERITO_CONFIG.baseDrainPerSec * levelFactor * this.drainMultiplier;
+    const levelFactor = 0.6 + (this.level / 20) * 0.78;
+    // Se descarga progresivamente más rápido a medida que avanza la noche (12 AM -> 6 AM)
+    const hourFactor = 1 + clamp(this.nightProgress, 0, 1) * (SALERITO_CONFIG.nightProgressDrainMaxBonus ?? 0.42);
+    return SALERITO_CONFIG.baseDrainPerSec * levelFactor * this.drainMultiplier * hourFactor;
   }
 
   _applyWindGain(gain, angleDelta, relaxedWalkMult = 1.0) {
@@ -123,6 +126,7 @@ export class SaleritoSystem {
     const drainScale = ctx.drainScale ?? 1.0; // ej. 0.7 en Modo relajado
     const walkScale = ctx.walkScale ?? 1.0; // ej. 1.35 en Modo relajado
     const callActive = Boolean(ctx.callActive);
+    this.nightProgress = clamp(Number(ctx.nightProgress) || 0, 0, 1);
     this.walkDuration = SALERITO_CONFIG.walkDurationSeconds * walkScale;
     this.pausedByCall = callActive;
 

@@ -25,8 +25,9 @@ export const SALERITO_CONFIG = {
   isPassiveThreat: true, // Amenaza pasiva: NO cuenta para el máximo de amenazas simultáneas en puertas
 
   // Parámetros de desgaste y recarga
-  baseDrainPerSec: 1.55, // Desgaste base por segundo (se escala con agresividad y multiplicador)
-  night2DrainMultiplier: 0.56, // Primera noche en que aparece: desgaste lento para aprender sin estrés
+  baseDrainPerSec: 1.42, // Desgaste base por segundo (se escala con agresividad, noche y hora)
+  night2DrainMultiplier: 0.54, // Primera noche en que aparece: desgaste lento para aprender sin estrés
+  nightProgressDrainMaxBonus: 0.42, // Aceleración progresiva de 12 AM (1.0x) a 6 AM (1.42x) para darle prioridad sin agobiar
   gainPerTurn: 14, // Cuánto (%) suma cada vuelta completa (360°) de la manivela circular
   holdGainPerSec: 22, // Cuánto (%) suma por segundo en modo accesibilidad (mantener presionado / Espacio)
   walkDurationSeconds: 15.0, // Recorrido hasta la oficina (~15 s) cuando el medidor llega a 0
