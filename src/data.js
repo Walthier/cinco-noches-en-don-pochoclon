@@ -4,6 +4,10 @@
  * agresividad de animatrónicos (0–20), rutas, salas y diálogos del teléfono.
  */
 
+import { CAMERA_MAP_VIEWBOX, ROOMS, ROOM_BY_ID, ROOM_COUNT } from './config/rooms.js';
+
+export { CAMERA_MAP_VIEWBOX, ROOMS, ROOM_BY_ID, ROOM_COUNT };
+
 export const GAME_CONFIG = {
   SECONDS_PER_HOUR: 70, // 70 s por hora -> 7 minutos totales (12 AM a 6 AM)
   TOTAL_HOURS: 6,
@@ -25,66 +29,6 @@ export const GAME_CONFIG = {
   JUMPSCARE_DURATION: 1.45,
 };
 
-export const ROOMS = [
-  {
-    id: 'cam1',
-    code: 'CAM 01',
-    name: 'Escenario Principal',
-    short: 'ESCENARIO',
-    pan: 0.0,
-    canGlitch: false,
-    // Coordenadas en el minimapa (viewBox 0..220 x 0..190)
-    map: { x: 74, y: 12, w: 72, h: 30 },
-  },
-  {
-    id: 'cam2',
-    code: 'CAM 02',
-    name: 'Salón Comedor',
-    short: 'COMEDOR',
-    pan: 0.0,
-    canGlitch: false,
-    map: { x: 56, y: 50, w: 108, h: 42 },
-  },
-  {
-    id: 'cam3',
-    code: 'CAM 03',
-    name: 'Cocina y Freidoras',
-    short: 'COCINA',
-    pan: -0.6,
-    canGlitch: true, // Esta cámara a veces pierde señal
-    map: { x: 8, y: 56, w: 42, h: 36 },
-  },
-  {
-    id: 'cam4',
-    code: 'CAM 04',
-    name: 'Depósito de Maíz',
-    short: 'DEPÓSITO',
-    pan: 0.6,
-    canGlitch: false,
-    map: { x: 170, y: 56, w: 42, h: 36 },
-  },
-  {
-    id: 'cam5',
-    code: 'CAM 05',
-    name: 'Pasillo Izquierdo',
-    short: 'PAS. IZQ.',
-    pan: -0.82,
-    canGlitch: false,
-    map: { x: 32, y: 102, w: 46, h: 48 },
-  },
-  {
-    id: 'cam6',
-    code: 'CAM 06',
-    name: 'Pasillo Derecho',
-    short: 'PAS. DER.',
-    pan: 0.82,
-    canGlitch: false,
-    map: { x: 142, y: 102, w: 46, h: 48 },
-  },
-];
-
-export const ROOM_BY_ID = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
-
 export const ANIMATRONIC_IDS = ['pollo', 'cono', 'cheddar', 'cascaron'];
 
 export const ANIMATRONICS = {
@@ -99,24 +43,38 @@ export const ANIMATRONICS = {
     stepKind: 'heavy',
     accent: '#f59e0b',
     tip: 'Escuchá los pasos metálicos a la izquierda, revisá la luz izquierda y cerrá la puerta cuando veas a Don Pollo en el marco.',
-    // Mapa de transiciones permitidas desde cada sala
+    // Mapa de transiciones permitidas desde cada sala (incluye salas nuevas CAM 07 y CAM 09)
     transitions: {
-      cam1: [{ to: 'cam2', weight: 1 }],
+      cam1: [
+        { to: 'cam2', weight: 0.68 },
+        { to: 'cam7', weight: 0.32 },
+      ],
+      cam7: [
+        { to: 'cam3', weight: 0.62 },
+        { to: 'cam2', weight: 0.38 },
+      ],
       cam2: [
-        { to: 'cam5', weight: 0.58 },
-        { to: 'cam3', weight: 0.32 },
+        { to: 'cam5', weight: 0.38 },
+        { to: 'cam9', weight: 0.28 },
+        { to: 'cam3', weight: 0.24 },
         { to: 'cam1', weight: 0.1 },
       ],
       cam3: [
-        { to: 'cam5', weight: 0.72 },
-        { to: 'cam2', weight: 0.28 },
+        { to: 'cam5', weight: 0.62 },
+        { to: 'cam9', weight: 0.24 },
+        { to: 'cam2', weight: 0.14 },
+      ],
+      cam9: [
+        { to: 'cam5', weight: 0.76 },
+        { to: 'cam3', weight: 0.24 },
       ],
       cam5: [
         { to: 'door-left', weight: 0.82 },
-        { to: 'cam2', weight: 0.18 },
+        { to: 'cam9', weight: 0.1 },
+        { to: 'cam2', weight: 0.08 },
       ],
     },
-    retreatRooms: ['cam2', 'cam3'],
+    retreatRooms: ['cam2', 'cam3', 'cam7', 'cam9'],
     basePatience: 7.4,
     minPatience: 4.1,
   },
@@ -132,22 +90,41 @@ export const ANIMATRONICS = {
     accent: '#ef4444',
     tip: 'Cono avanza siempre por la derecha. Si oís cascabeleo a tu derecha, iluminá esa puerta y cerrala a tiempo.',
     transitions: {
-      cam1: [{ to: 'cam2', weight: 1 }],
+      cam1: [
+        { to: 'cam2', weight: 0.72 },
+        { to: 'cam7', weight: 0.28 },
+      ],
+      cam7: [
+        { to: 'cam2', weight: 0.64 },
+        { to: 'cam9', weight: 0.36 },
+      ],
       cam2: [
-        { to: 'cam6', weight: 0.56 },
-        { to: 'cam4', weight: 0.34 },
+        { to: 'cam6', weight: 0.36 },
+        { to: 'cam4', weight: 0.28 },
+        { to: 'cam8', weight: 0.26 },
         { to: 'cam1', weight: 0.1 },
       ],
       cam4: [
+        { to: 'cam8', weight: 0.56 },
+        { to: 'cam6', weight: 0.3 },
+        { to: 'cam2', weight: 0.14 },
+      ],
+      cam8: [
         { to: 'cam6', weight: 0.74 },
-        { to: 'cam2', weight: 0.26 },
+        { to: 'cam9', weight: 0.16 },
+        { to: 'cam4', weight: 0.1 },
+      ],
+      cam9: [
+        { to: 'cam6', weight: 0.74 },
+        { to: 'cam8', weight: 0.26 },
       ],
       cam6: [
         { to: 'door-right', weight: 0.82 },
-        { to: 'cam2', weight: 0.18 },
+        { to: 'cam8', weight: 0.1 },
+        { to: 'cam2', weight: 0.08 },
       ],
     },
-    retreatRooms: ['cam2', 'cam4'],
+    retreatRooms: ['cam2', 'cam4', 'cam8', 'cam9'],
     basePatience: 7.3,
     minPatience: 4.0,
   },
@@ -166,21 +143,34 @@ export const ANIMATRONICS = {
     tip: 'Cuando escuches ruidos en los conductos, buscá a Cheddar en CAM 02, CAM 05 o CAM 06: al mirarlo por cámara se asusta y retrocede.',
     transitions: {
       cam3: [
-        { to: 'cam2', weight: 0.6 },
-        { to: 'cam5', weight: 0.4 },
+        { to: 'cam9', weight: 0.52 },
+        { to: 'cam2', weight: 0.3 },
+        { to: 'cam5', weight: 0.18 },
+      ],
+      cam9: [
+        { to: 'cam5', weight: 0.44 },
+        { to: 'cam6', weight: 0.44 },
+        { to: 'cam8', weight: 0.12 },
       ],
       cam2: [
-        { to: 'cam5', weight: 0.5 },
-        { to: 'cam6', weight: 0.5 },
+        { to: 'cam9', weight: 0.44 },
+        { to: 'cam5', weight: 0.28 },
+        { to: 'cam6', weight: 0.28 },
       ],
-      cam5: [{ to: 'door-left', weight: 0.84 }, { to: 'cam2', weight: 0.16 }],
-      cam6: [{ to: 'door-right', weight: 0.84 }, { to: 'cam2', weight: 0.16 }],
+      cam8: [
+        { to: 'cam6', weight: 0.78 },
+        { to: 'cam9', weight: 0.22 },
+      ],
+      cam5: [{ to: 'door-left', weight: 0.84 }, { to: 'cam9', weight: 0.16 }],
+      cam6: [{ to: 'door-right', weight: 0.84 }, { to: 'cam9', weight: 0.16 }],
     },
     retreatMap: {
       'door-left': 'cam3',
       'door-right': 'cam3',
-      cam5: 'cam2',
-      cam6: 'cam2',
+      cam5: 'cam9',
+      cam6: 'cam9',
+      cam8: 'cam9',
+      cam9: 'cam3',
       cam2: 'cam3',
       cam3: 'cam3',
     },
@@ -200,15 +190,27 @@ export const ANIMATRONICS = {
     lookCooldownBonus: 3.6, // Frenado extra tras mirarlo por cámara
     tip: 'El Cascarón solo se mueve cuando no lo mirás. Vigilá CAM 04 (y el pasillo si avanzó) para congelarlo; si llega a la puerta, oirás su risa lejana.',
     transitions: {
-      cam4: [{ to: 'cam2', weight: 1 }],
-      cam2: [
-        { to: 'cam5', weight: 0.62 },
-        { to: 'cam6', weight: 0.38 },
+      cam4: [
+        { to: 'cam8', weight: 0.55 },
+        { to: 'cam2', weight: 0.45 },
       ],
-      cam5: [{ to: 'door-left', weight: 0.88 }, { to: 'cam2', weight: 0.12 }],
-      cam6: [{ to: 'door-right', weight: 0.88 }, { to: 'cam2', weight: 0.12 }],
+      cam8: [
+        { to: 'cam6', weight: 0.52 },
+        { to: 'cam9', weight: 0.48 },
+      ],
+      cam2: [
+        { to: 'cam9', weight: 0.42 },
+        { to: 'cam5', weight: 0.32 },
+        { to: 'cam6', weight: 0.26 },
+      ],
+      cam9: [
+        { to: 'cam5', weight: 0.5 },
+        { to: 'cam6', weight: 0.5 },
+      ],
+      cam5: [{ to: 'door-left', weight: 0.88 }, { to: 'cam9', weight: 0.12 }],
+      cam6: [{ to: 'door-right', weight: 0.88 }, { to: 'cam9', weight: 0.12 }],
     },
-    retreatRooms: ['cam4', 'cam2'],
+    retreatRooms: ['cam4', 'cam8', 'cam2'],
     basePatience: 6.2,
     minPatience: 3.8,
   },
@@ -302,7 +304,7 @@ export const PHONE_CALLS = {
     { start: 10.0, dur: 5.0, text: 'El local cerró hace años, pero los dueños dejaron las mascotas mecánicas enchufadas.' },
     { start: 15.3, dur: 4.8, text: 'De noche se mueven por su cuenta. Tu trabajo es simple: aguantá hasta la campana de las 6 AM.' },
     { start: 20.4, dur: 5.0, text: 'Mirá a los costados girando la cámara. En las paredes tenés los botones de las puertas y las luces.' },
-    { start: 25.7, dur: 5.0, text: 'Abajo levantás la tablet con las seis cámaras. Ojo: la energía se acaba rápido si dejás todo prendido.' },
+    { start: 25.7, dur: 5.0, text: 'Abajo levantás la tablet con las nueve cámaras. Ojo: la energía se acaba rápido si dejás todo prendido.' },
     { start: 31.0, dur: 5.2, text: 'Esta noche estate atento a Don Pollo por el pasillo izquierdo y a Cono por la derecha.' },
     { start: 36.5, dur: 4.5, text: 'Si oís pasos cerca, prendé la luz. Si los ves en el marco, cerrá la puerta. ¡Suerte!' },
   ],

@@ -1,5 +1,5 @@
 /**
- * Dibujo procedural de las 6 salas de cámaras de seguridad.
+ * Dibujo procedural de las 9 salas de cámaras de seguridad.
  * Cada sala tiene su propia función exportada para que puedas reemplazarla
  * por un fondo o ilustración propia (`ctx.drawImage`) cuando quieras.
  */
@@ -400,6 +400,214 @@ export function drawCam6PasilloDer(ctx, w, h, t, present, reduceFlicker) {
   ]);
 }
 
+/**
+ * CAM 07 — Mostrador y pochoclera (placeholder fijo; sede de Salerito en Parte 4).
+ * TODO: reemplazar por arte final en public/img/rooms/cam7-mostrador.png
+ */
+export function drawCam7Mostrador(ctx, w, h, t, present, reduceFlicker) {
+  ctx.fillStyle = '#0f1213';
+  ctx.fillRect(0, 0, w, h);
+
+  // Pared superior con cartel de menú apagado
+  ctx.fillStyle = '#171a1c';
+  ctx.fillRect(0, 0, w, h * 0.54);
+  ctx.fillStyle = '#20181b';
+  roundRect(ctx, w * 0.24, h * 0.09, w * 0.52, h * 0.16, 5);
+  ctx.fill();
+  ctx.strokeStyle = '#47363a';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(215, 195, 160, 0.55)';
+  ctx.font = `700 ${Math.max(11, Math.round(w * 0.02))}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillText('MOSTRADOR · POCHOCLERA', w * 0.5, h * 0.19);
+
+  // Piso ajedrezado
+  drawCheckeredFloor(ctx, w, h, h * 0.54, '#111414', '#222827');
+
+  // Mostrador frontal
+  ctx.fillStyle = '#251c1d';
+  ctx.fillRect(w * 0.06, h * 0.54, w * 0.88, h * 0.24);
+  ctx.fillStyle = '#3b1c20';
+  ctx.fillRect(w * 0.06, h * 0.54, w * 0.88, h * 0.05);
+  ctx.strokeStyle = '#0e0c0d';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(w * 0.06, h * 0.54, w * 0.88, h * 0.24);
+
+  // Vitrina de la pochoclera (centro-izquierda sobre el mostrador)
+  const px = w * 0.18;
+  const py = h * 0.27;
+  const pw = w * 0.26;
+  const ph = h * 0.31;
+  ctx.fillStyle = '#331519';
+  roundRect(ctx, px, py, pw, ph, 6);
+  ctx.fill();
+  ctx.strokeStyle = '#6b2730';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  // Vidrio interior de la pochoclera
+  ctx.fillStyle = 'rgba(24, 34, 32, 0.78)';
+  ctx.fillRect(px + pw * 0.09, py + ph * 0.16, pw * 0.82, ph * 0.66);
+  // Tapa roja a rayas de la máquina
+  ctx.fillStyle = '#5c1820';
+  ctx.fillRect(px - 4, py - 6, pw + 8, ph * 0.16);
+  // Montículo tenue de pochoclos adentro
+  ctx.fillStyle = 'rgba(217, 178, 102, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(px + pw * 0.5, py + ph * 0.76, pw * 0.34, ph * 0.12, 0, Math.PI, 0);
+  ctx.fill();
+
+  // Caja registradora vieja a la derecha
+  ctx.fillStyle = '#262b30';
+  roundRect(ctx, w * 0.65, h * 0.44, w * 0.18, h * 0.13, 4);
+  ctx.fill();
+  ctx.strokeStyle = '#111417';
+  ctx.stroke();
+
+  const flick = safeFlicker(t, 17, reduceFlicker, 0.8);
+  drawRadialGlow(ctx, w * 0.34, h * 0.42, 10, w * 0.38, `rgba(220, 210, 175, ${(0.16 * flick).toFixed(3)})`);
+
+  drawRoomAnimatronics(ctx, w, h, t, present, [
+    { x: 0.62, y: 0.88, s: 0.88, tilt: -0.04 },
+    { x: 0.35, y: 0.86, s: 0.8, tilt: 0.03 },
+  ]);
+}
+
+/**
+ * CAM 08 — Cámara Frigorífica (placeholder fijo; evita repetir el nombre "Depósito" de CAM 04).
+ * TODO: reemplazar por arte final en public/img/rooms/cam8-frigorifica.png
+ */
+export function drawCam8Frigorifica(ctx, w, h, t, present, reduceFlicker) {
+  ctx.fillStyle = '#0d1316';
+  ctx.fillRect(0, 0, w, h);
+
+  // Paneles metálicos aislantes verticales
+  ctx.strokeStyle = 'rgba(148, 185, 200, 0.12)';
+  ctx.lineWidth = 2;
+  for (let x = 0; x < w; x += Math.max(40, w * 0.1)) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h * 0.68);
+    ctx.stroke();
+  }
+
+  // Piso metálico antideslizante
+  ctx.fillStyle = '#131b1f';
+  ctx.fillRect(0, h * 0.68, w, h * 0.32);
+
+  // Puerta pesada de cámara fría al fondo
+  ctx.fillStyle = '#1c262b';
+  roundRect(ctx, w * 0.34, h * 0.16, w * 0.32, h * 0.52, 4);
+  ctx.fill();
+  ctx.strokeStyle = '#3b4e57';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  // Manija cromada
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(w * 0.6, h * 0.39, w * 0.025, h * 0.11);
+
+  // Estanterías laterales con cajas frías
+  [0.04, 0.76].forEach((sx) => {
+    ctx.fillStyle = '#182126';
+    ctx.fillRect(w * sx, h * 0.18, w * 0.2, h * 0.56);
+    for (let r = 0; r < 3; r++) {
+      const sy = h * (0.3 + r * 0.16);
+      ctx.fillStyle = '#33414a';
+      ctx.fillRect(w * sx, sy, w * 0.2, 4);
+      ctx.fillStyle = '#25333b';
+      roundRect(ctx, w * sx + 8, sy - 22, w * 0.14, 20, 3);
+      ctx.fill();
+    }
+  });
+
+  // Termómetro digital tenue (-4°C)
+  ctx.fillStyle = '#091014';
+  roundRect(ctx, w * 0.71, h * 0.08, w * 0.14, h * 0.08, 3);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
+  ctx.font = `700 ${Math.max(10, Math.round(w * 0.017))}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillText('-4°C', w * 0.78, h * 0.135);
+
+  const flick = safeFlicker(t, 23, reduceFlicker, 0.82);
+  drawRadialGlow(ctx, w * 0.5, h * 0.28, 12, w * 0.44, `rgba(175, 225, 245, ${(0.17 * flick).toFixed(3)})`);
+
+  drawRoomAnimatronics(ctx, w, h, t, present, [
+    { x: 0.48, y: 0.9, s: 0.92, tilt: 0.04 },
+    { x: 0.68, y: 0.86, s: 0.8, tilt: -0.05 },
+  ]);
+}
+
+/**
+ * CAM 09 — Pasillo de servicio (placeholder fijo).
+ * TODO: reemplazar por arte final en public/img/rooms/cam9-servicio.png
+ */
+export function drawCam9Servicio(ctx, w, h, t, present, reduceFlicker) {
+  ctx.fillStyle = '#0a0c0d';
+  ctx.fillRect(0, 0, w, h);
+
+  // Paredes convergentes estrechas de servicio
+  ctx.fillStyle = '#151819';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w * 0.28, h * 0.2);
+  ctx.lineTo(w * 0.28, h * 0.7);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#131617';
+  ctx.beginPath();
+  ctx.moveTo(w, 0);
+  ctx.lineTo(w * 0.72, h * 0.2);
+  ctx.lineTo(w * 0.72, h * 0.7);
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Fondo con puerta de servicio metálica
+  ctx.fillStyle = '#0f1213';
+  ctx.fillRect(w * 0.28, h * 0.2, w * 0.44, h * 0.5);
+  ctx.fillStyle = '#1c2022';
+  ctx.fillRect(w * 0.41, h * 0.28, w * 0.18, h * 0.42);
+  ctx.strokeStyle = '#333b3e';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(w * 0.41, h * 0.28, w * 0.18, h * 0.42);
+
+  // Piso de cemento oscuro
+  ctx.fillStyle = '#111415';
+  ctx.fillRect(0, h * 0.7, w, h * 0.3);
+
+  // Tuberías horizontales en el techo
+  ctx.strokeStyle = '#2d3438';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.08);
+  ctx.lineTo(w, h * 0.08);
+  ctx.moveTo(0, h * 0.13);
+  ctx.lineTo(w, h * 0.13);
+  ctx.stroke();
+
+  // Cajas apiladas a la izquierda
+  ctx.fillStyle = '#241e18';
+  roundRect(ctx, w * 0.05, h * 0.58, w * 0.14, h * 0.2, 3);
+  ctx.fill();
+  ctx.strokeStyle = '#3d3328';
+  ctx.stroke();
+
+  // Luz de servicio fría arriba
+  const flick = safeFlicker(t, 29, reduceFlicker, 0.78);
+  ctx.fillStyle = `rgba(215, 228, 210, ${(0.65 * flick).toFixed(2)})`;
+  ctx.fillRect(w * 0.42, h * 0.17, w * 0.16, 4);
+  drawRadialGlow(ctx, w * 0.5, h * 0.36, 10, w * 0.4, `rgba(200, 220, 195, ${(0.17 * flick).toFixed(3)})`);
+
+  drawRoomAnimatronics(ctx, w, h, t, present, [
+    { x: 0.5, y: 0.92, s: 0.96, tilt: -0.03 },
+    { x: 0.34, y: 0.84, s: 0.78, tilt: 0.04 },
+    { x: 0.66, y: 0.84, s: 0.78, tilt: -0.04 },
+  ]);
+}
+
 const ROOM_DRAWERS = {
   cam1: drawCam1Escenario,
   cam2: drawCam2Comedor,
@@ -407,6 +615,9 @@ const ROOM_DRAWERS = {
   cam4: drawCam4Deposito,
   cam5: drawCam5PasilloIzq,
   cam6: drawCam6PasilloDer,
+  cam7: drawCam7Mostrador,
+  cam8: drawCam8Frigorifica,
+  cam9: drawCam9Servicio,
 };
 
 /**

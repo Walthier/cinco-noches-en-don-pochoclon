@@ -180,7 +180,7 @@
           <ul>
             <li><strong>Girar cámara:</strong> Mouse en los bordes, arrastrar el dedo, o <code>A/D</code> / <code>←/→</code>.</li>
             <li><strong>Puertas y luces:</strong> Tocá/hacé clic en los botones de la pared, o usá <code>Q</code>/<code>E</code> (puertas) y <code>Z</code>/<code>X</code> o <code>Shift+Q/E</code> (luces).</li>
-            <li><strong>Tablet de cámaras:</strong> <code>Espacio</code>, <code>S</code>, <code>↓</code>, o tocá/deslizá la barra inferior. Teclas <code>1–6</code> cambian de sala.</li>
+            <li><strong>Tablet de cámaras:</strong> <code>Espacio</code>, <code>S</code>, <code>↓</code>, o tocá/deslizá la barra inferior. Teclas <code>1–9</code> cambian de sala.</li>
             <li><strong>Pantalla completa:</strong> Tecla <code>F</code> o el botón superior.</li>
           </ul>
         </div>
@@ -242,20 +242,7 @@
         </div>
 
         <div class="cam-map-wrap">
-          <svg class="cam-map-svg" viewBox="0 0 220 190" aria-hidden="true">
-            <!-- Conexiones de pasillos y conductos -->
-            <path d="M110 42 V50 M50 74 H56 M164 74 H170 M74 92 L55 102 M146 92 L165 102 M78 148 H84 M136 148 H142" stroke="#64748b" stroke-width="2" fill="none"/>
-            <!-- Siluetas de salas -->
-            <rect x="74" y="12" width="72" height="30" rx="2"/>
-            <rect x="56" y="50" width="108" height="42" rx="2"/>
-            <rect x="8" y="56" width="42" height="36" rx="2"/>
-            <rect x="170" y="56" width="42" height="36" rx="2"/>
-            <rect x="32" y="102" width="46" height="48" rx="2"/>
-            <rect x="142" y="102" width="46" height="48" rx="2"/>
-            <!-- Oficina del jugador -->
-            <rect x="84" y="138" width="52" height="36" rx="3" class="map-office"/>
-            <text x="110" y="160" text-anchor="middle" class="map-office-txt">OFICINA</text>
-          </svg>
+          <svg id="cam-map-svg" class="cam-map-svg" viewBox="0 0 260 192" aria-hidden="true"></svg>
           <div id="cam-map-buttons" class="cam-map-buttons" role="group" aria-label="Seleccionar cámara"></div>
         </div>
       </div>

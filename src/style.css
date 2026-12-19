@@ -904,9 +904,9 @@ body.reduce-flicker .rec-dot {
   position: absolute;
   bottom: max(58px, calc(env(safe-area-inset-bottom) + 48px));
   right: max(14px, env(safe-area-inset-right));
-  width: clamp(195px, 42vw, 275px);
-  aspect-ratio: 220 / 190;
-  background: rgba(4, 9, 8, 0.78);
+  width: clamp(238px, 44vw, 326px);
+  aspect-ratio: 260 / 192;
+  background: rgba(4, 9, 8, 0.84);
   border: 1.5px solid rgba(226, 232, 240, 0.35);
   border-radius: 8px;
 }
@@ -942,12 +942,12 @@ body.reduce-flicker .rec-dot {
 
 .cam-btn {
   position: absolute;
-  padding: 2px 3px;
-  background: rgba(15, 23, 42, 0.88);
+  padding: 1px 2px;
+  background: rgba(15, 23, 42, 0.9);
   border: 1px solid #94a3b8;
-  border-radius: 3px;
+  border-radius: 4px;
   font-family: var(--mono);
-  font-size: clamp(0.5rem, 1.45vw, 0.62rem);
+  font-size: clamp(0.46rem, 1.3vw, 0.6rem);
   font-weight: 800;
   line-height: 1.05;
   color: #e2e8f0;
@@ -955,13 +955,34 @@ body.reduce-flicker .rec-dot {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1px;
   text-align: center;
+  touch-action: manipulation;
+}
+
+.cam-btn-code {
+  font-size: 1em;
+  letter-spacing: 0.2px;
+}
+
+.cam-btn-short {
+  font-size: 0.72em;
+  font-weight: 700;
+  opacity: 0.8;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cam-btn.is-active {
   background: #16a34a;
   border-color: #bbf7d0;
   color: #052e16;
+}
+
+.cam-btn.is-active .cam-btn-short {
+  opacity: 0.95;
 }
 
 .cam-btn.is-glitch::after {
@@ -1007,9 +1028,30 @@ body.reduce-flicker .rec-dot {
     width: 8px;
     height: 13px;
   }
+  .cam-map-wrap {
+    right: 50%;
+    transform: translateX(50%);
+    bottom: max(112px, calc(env(safe-area-inset-bottom) + 102px));
+    width: min(300px, calc(100vw - 20px));
+  }
+  .cam-btn {
+    font-size: 0.56rem;
+  }
   .subtitle-box {
     bottom: auto;
     top: max(166px, calc(env(safe-area-inset-top) + 156px));
+  }
+}
+
+@media (max-height: 500px) {
+  .cam-map-wrap {
+    bottom: max(54px, calc(env(safe-area-inset-bottom) + 46px));
+    right: max(12px, env(safe-area-inset-right));
+    transform: none;
+    width: clamp(195px, 34vw, 250px);
+  }
+  .cam-btn-short {
+    display: none;
   }
 }
 

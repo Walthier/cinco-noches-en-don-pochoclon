@@ -816,10 +816,10 @@ export class GameEngine {
         this.toggleLight('left');
       } else if (e.code === 'KeyX') {
         this.toggleLight('right');
-      } else if (e.code.startsWith('Digit') && this.cameras.targetOpen) {
-        const num = Number(e.code.replace('Digit', ''));
-        if (num >= 1 && num <= 6) {
-          this.selectCamera(`cam${num}`);
+      } else if (this.cameras.targetOpen) {
+        const camMatch = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+        if (camMatch) {
+          this.selectCamera(`cam${camMatch[1]}`);
         }
       }
     });

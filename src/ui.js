@@ -3,7 +3,7 @@
  * ajustes, minimapa de cámaras, subtítulos, 6 AM, Game Over y toasts.
  */
 
-import { ANIMATRONICS, ANIMATRONIC_IDS, CUSTOM_NIGHT_PRESETS, ROOMS, ROOM_BY_ID } from './data.js';
+import { ANIMATRONICS, ANIMATRONIC_IDS, CAMERA_MAP_VIEWBOX, CUSTOM_NIGHT_PRESETS, ROOMS, ROOM_BY_ID } from './data.js';
 
 export class UIController {
   constructor(actions) {
@@ -72,6 +72,7 @@ export class UIController {
       hudUsageBars: document.getElementById('hud-usage-bars'),
       camOverlay: document.getElementById('camera-overlay'),
       camTitle: document.getElementById('cam-title'),
+      camMapSvg: document.getElementById('cam-map-svg'),
       camMapButtons: document.getElementById('cam-map-buttons'),
       btnTabletStrip: document.getElementById('btn-tablet-strip'),
       tabletStripLabel: document.getElementById('tablet-strip-label'),
@@ -97,18 +98,35 @@ export class UIController {
   }
 
   _buildCameraMap() {
+    const vbW = CAMERA_MAP_VIEWBOX.width;
+    const vbH = CAMERA_MAP_VIEWBOX.height;
+    const office = CAMERA_MAP_VIEWBOX.office;
+
+    if (this.el.camMapSvg) {
+      this.el.camMapSvg.setAttribute('viewBox', `0 0 ${vbW} ${vbH}`);
+      const roomRects = ROOMS.map(
+        (r) => `<rect x="${r.map.x}" y="${r.map.y}" width="${r.map.w}" height="${r.map.h}" rx="3"/>`
+      ).join('');
+      this.el.camMapSvg.innerHTML = `
+        <path d="${CAMERA_MAP_VIEWBOX.connectionsPath}" stroke="#64748b" stroke-width="2" fill="none"/>
+        ${roomRects}
+        <rect x="${office.x}" y="${office.y}" width="${office.w}" height="${office.h}" rx="3" class="map-office"/>
+        <text x="${office.x + office.w / 2}" y="${office.y + office.h / 2 + 3.5}" text-anchor="middle" class="map-office-txt">${office.label}</text>
+      `;
+    }
+
     this.el.camMapButtons.innerHTML = '';
     ROOMS.forEach((room) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'cam-btn';
       btn.dataset.cam = room.id;
-      btn.style.left = `${(room.map.x / 220) * 100}%`;
-      btn.style.top = `${(room.map.y / 190) * 100}%`;
-      btn.style.width = `${(room.map.w / 220) * 100}%`;
-      btn.style.height = `${(room.map.h / 190) * 100}%`;
+      btn.style.left = `${(room.map.x / vbW) * 100}%`;
+      btn.style.top = `${(room.map.y / vbH) * 100}%`;
+      btn.style.width = `${(room.map.w / vbW) * 100}%`;
+      btn.style.height = `${(room.map.h / vbH) * 100}%`;
       btn.setAttribute('aria-label', `${room.code}: ${room.name}`);
-      btn.innerHTML = `<span>${room.code}</span>`;
+      btn.innerHTML = `<span class="cam-btn-code">${room.code}</span><span class="cam-btn-short">${room.short}</span>`;
       btn.addEventListener('pointerdown', (e) => e.stopPropagation());
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
