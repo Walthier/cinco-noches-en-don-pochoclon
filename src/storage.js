@@ -26,6 +26,8 @@ export const DEFAULT_SETTINGS = {
   soundCues: false,
   // Subtitulado de la llamada telefónica: ACTIVO por defecto
   callSubtitles: true,
+  // Mostrar secuencia de recortes de diario al tocar "Nueva noche": ACTIVO por defecto
+  showNewspapers: true,
   saleritoHoldMode: SALERITO_CONFIG.defaultHoldMode,
   relaxedMode: false,
 };
@@ -129,6 +131,7 @@ export function loadSettings() {
           : p.subtitles === undefined
           ? true
           : Boolean(p.subtitles),
+      showNewspapers: p.showNewspapers === undefined ? true : Boolean(p.showNewspapers),
       saleritoHoldMode:
         p.saleritoHoldMode === undefined
           ? SALERITO_CONFIG.defaultHoldMode

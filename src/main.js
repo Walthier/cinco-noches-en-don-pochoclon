@@ -4,6 +4,7 @@
  */
 
 import { audio } from './audio.js';
+import { DIARIOS } from './data/diarios.js';
 import { GameEngine } from './engine.js';
 import {
   loadSave,
@@ -59,10 +60,24 @@ const ui = new UIController({
     engine.enterMenu();
   },
   onNewGame: () => {
-    audio.playUiClick();
-    save = startNewCampaign();
-    ui.syncSave(save);
-    engine.startNight(1, false);
+    audio.unlock();
+    const beginNight1 = () => {
+      save = startNewCampaign();
+      ui.syncSave(save);
+      engine.startNight(1, false);
+    };
+    if (settings.showNewspapers) {
+      ui.openDiarios(DIARIOS.recortes, {
+        nextLabel: 'Siguiente →',
+        lastLabel: 'Comenzar Noche 1 →',
+        skipLabel: 'Saltar todo',
+        onPaperSound: () => audio.playPaperRustle(),
+        onComplete: () => beginNight1(),
+      });
+    } else {
+      audio.playUiClick();
+      beginNight1();
+    }
   },
   onContinue: () => {
     audio.playUiClick();
@@ -89,6 +104,18 @@ const ui = new UIController({
     engine.setSaleritoTutorialSeen(save.saleritoTutorialSeen);
     ui.syncSave(save);
     ui.showToast('Progreso reiniciado.');
+  },
+  onViewNewspapers: () => {
+    audio.unlock();
+    const list = [...DIARIOS.recortes];
+    ui.openDiarios(list, {
+      nextLabel: 'Siguiente →',
+      lastLabel: 'Cerrar',
+      skipLabel: 'Cerrar',
+      dialogLabel: 'Archivo de recortes — El Diario del Barrio',
+      onPaperSound: () => audio.playPaperRustle(),
+      onComplete: () => {},
+    });
   },
   onToggleTablet: (force) => engine.toggleTablet(force),
   onSelectCamera: (camId) => engine.selectCamera(camId),
@@ -149,6 +176,17 @@ window.addEventListener('keydown', (e) => {
     toggleFullscreen(ui);
   }
 });
+
+// Precarga silenciosa de tipografías de diarios (si falla o sin conexión usa fallback serif)
+try {
+  if (document.fonts?.load) {
+    document.fonts.load('700 18px "Playfair Display"').catch(() => {});
+    document.fonts.load('400 16px "Libre Baskerville"').catch(() => {});
+    document.fonts.load('400 16px "Special Elite"').catch(() => {});
+  }
+} catch {
+  // Ignorar si el navegador no soporta Font Loading API
+}
 
 // Inicializar respetando prefers-reduced-motion solo la primera vez si no hay ajuste guardado
 try {

@@ -539,6 +539,55 @@ class HorrorAudio {
     osc.stop(now + 0.06);
   }
 
+  /**
+   * Sonido corto de hoja de papel (~150 ms) generado por código con Web Audio API
+   * para el cambio de recortes de diario. Respeta volumen de efectos y silencio.
+   */
+  playPaperRustle() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.15;
+
+    // Capa principal: roce de papel filtrado (bandpass con barrido suave)
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1150, now);
+    bp.frequency.exponentialRampToValueAtTime(2450, now + dur * 0.45);
+    bp.frequency.exponentialRampToValueAtTime(920, now + dur);
+    bp.Q.value = 1.4;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.22, now + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.08, now + dur * 0.72);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.sfx);
+    src.start(now);
+    src.stop(now + dur + 0.02);
+
+    // Toque agudo breve de pliegue de diario
+    const snap = ctx.createBufferSource();
+    snap.buffer = this.noiseBuffer;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2800;
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.0001, now + 0.02);
+    sg.gain.linearRampToValueAtTime(0.085, now + 0.038);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    snap.connect(hp);
+    hp.connect(sg);
+    sg.connect(this.sfx);
+    snap.start(now + 0.018);
+    snap.stop(now + 0.125);
+  }
+
   playSwitchClick(pan = 0, on = true) {
     const ctx = this.unlock();
     if (!ctx) return;

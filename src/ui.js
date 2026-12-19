@@ -24,6 +24,7 @@ export class UIController {
     this.customDrainCtrl = null;
     this.winTimer = null;
     this.crankDrag = null;
+    this.diarioState = null;
 
     this.el = {
       screenWarning: document.getElementById('screen-warning'),
@@ -71,6 +72,20 @@ export class UIController {
       setSubtitles: document.getElementById('set-subtitles'),
       setSaleritoHold: document.getElementById('set-salerito-hold'),
       setRelaxedMode: document.getElementById('set-relaxed-mode'),
+      setShowNewspapers: document.getElementById('set-show-newspapers'),
+      btnViewNewspapers: document.getElementById('btn-view-newspapers'),
+
+      screenDiarios: document.getElementById('screen-diarios'),
+      diarioLive: document.getElementById('diario-live'),
+      diarioPaper: document.getElementById('diario-paper'),
+      diarioCabecera: document.getElementById('diario-cabecera'),
+      diarioFecha: document.getElementById('diario-fecha'),
+      diarioTitular: document.getElementById('diario-titular'),
+      diarioCuerpo: document.getElementById('diario-cuerpo'),
+      diarioTapHint: document.getElementById('diario-tap-hint'),
+      diarioCounter: document.getElementById('diario-counter'),
+      btnDiarioNext: document.getElementById('btn-diario-next'),
+      btnDiarioSkip: document.getElementById('btn-diario-skip'),
 
       btnHudMute: document.getElementById('btn-hud-mute'),
       btnHudFs: document.getElementById('btn-hud-fs'),
@@ -315,6 +330,31 @@ export class UIController {
         this.actions.onResetSave();
       }
     });
+    e.btnViewNewspapers?.addEventListener('click', () => {
+      this.actions.onViewNewspapers?.();
+    });
+
+    // Pantalla de recortes de diario: clic/toque en el papel, botones y teclado accesible
+    if (e.btnDiarioNext) {
+      e.btnDiarioNext.addEventListener('click', () => this._advanceDiario());
+    }
+    if (e.btnDiarioSkip) {
+      e.btnDiarioSkip.addEventListener('click', () => this._closeDiario(true));
+    }
+    if (e.diarioPaper) {
+      let paperDownY = 0;
+      let paperDownX = 0;
+      e.diarioPaper.addEventListener('pointerdown', (ev) => {
+        paperDownX = ev.clientX;
+        paperDownY = ev.clientY;
+      });
+      e.diarioPaper.addEventListener('click', (ev) => {
+        if (Math.hypot(ev.clientX - paperDownX, ev.clientY - paperDownY) > 10) return;
+        const sel = window.getSelection?.()?.toString();
+        if (sel && sel.trim().length > 0) return;
+        this._advanceDiario();
+      });
+    }
 
     const emitSettings = () => {
       e.outMaster.textContent = `${e.setMaster.value}%`;
@@ -330,6 +370,7 @@ export class UIController {
         soundCues: e.setSubtitles.checked,
         saleritoHoldMode: e.setSaleritoHold.checked,
         relaxedMode: e.setRelaxedMode?.checked || false,
+        showNewspapers: e.setShowNewspapers ? e.setShowNewspapers.checked : true,
       });
     };
     [
@@ -342,6 +383,7 @@ export class UIController {
       e.setSubtitles,
       e.setSaleritoHold,
       e.setRelaxedMode,
+      e.setShowNewspapers,
     ]
       .filter(Boolean)
       .forEach((ctrl) => {
@@ -377,12 +419,55 @@ export class UIController {
       this.actions.onToggleTablet();
     });
 
-    window.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Escape') {
-        if (!e.modalCustom.hidden) e.modalCustom.hidden = true;
-        if (!e.modalSettings.hidden) e.modalSettings.hidden = true;
-      }
-    });
+    window.addEventListener(
+      'keydown',
+      (ev) => {
+        if (this.diarioState) {
+          if (ev.repeat) {
+            if (ev.key === 'Enter' || ev.code === 'Space') ev.preventDefault();
+            return;
+          }
+          if (ev.key === 'Escape') {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            this._closeDiario(true);
+            return;
+          }
+          if (ev.key === 'Enter' || ev.code === 'Space') {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            if (document.activeElement === e.btnDiarioSkip) {
+              this._closeDiario(true);
+            } else {
+              this._advanceDiario();
+            }
+            return;
+          }
+          if (ev.key === 'Tab') {
+            const focusables = [e.btnDiarioSkip, e.btnDiarioNext].filter(
+              (el) => el && !el.hidden && !el.disabled
+            );
+            if (focusables.length >= 2) {
+              const first = focusables[0];
+              const last = focusables[focusables.length - 1];
+              if (ev.shiftKey && document.activeElement === first) {
+                ev.preventDefault();
+                last.focus();
+              } else if (!ev.shiftKey && document.activeElement === last) {
+                ev.preventDefault();
+                first.focus();
+              }
+            }
+          }
+          return;
+        }
+        if (ev.key === 'Escape') {
+          if (!e.modalCustom.hidden) e.modalCustom.hidden = true;
+          if (!e.modalSettings.hidden) e.modalSettings.hidden = true;
+        }
+      },
+      true
+    );
 
     // Deslizar hacia abajo sobre la pantalla de cámaras para bajarla
     let camStartY = null;
@@ -535,6 +620,10 @@ export class UIController {
     }
     if (e.setRelaxedMode) {
       e.setRelaxedMode.checked = Boolean(settings.relaxedMode);
+    }
+    if (e.setShowNewspapers) {
+      e.setShowNewspapers.checked =
+        settings.showNewspapers === undefined ? true : Boolean(settings.showNewspapers);
     }
 
     e.btnMenuMute.setAttribute('aria-pressed', String(settings.muted));
@@ -805,6 +894,106 @@ export class UIController {
       if (fryer) {
         e.btnTabletStrip.classList.toggle('has-fryer-alert', Boolean(fryer.needsReset && !isTabletOpen && !tabletLocked));
       }
+    }
+  }
+
+  isDiariosOpen() {
+    return Boolean(this.diarioState);
+  }
+
+  /**
+   * Abre la pantalla de recortes de diario (secuencia inicial, relectura o recorte final).
+   */
+  openDiarios(items, options = {}) {
+    const e = this.el;
+    if (!e.screenDiarios || !items || items.length === 0) {
+      options.onComplete?.(false);
+      return;
+    }
+    this.diarioState = {
+      items,
+      index: 0,
+      nextLabel: options.nextLabel || 'Siguiente →',
+      lastLabel: options.lastLabel || 'Continuar →',
+      skipLabel: options.skipLabel || 'Saltar todo',
+      counterLabel: options.counterLabel || null,
+      dialogLabel: options.dialogLabel || 'Recortes de diario de Don Pochoclón',
+      returnFocusEl: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+      onPaperSound: options.onPaperSound || null,
+      onComplete: options.onComplete || null,
+    };
+
+    e.screenDiarios.setAttribute('aria-label', this.diarioState.dialogLabel);
+    e.screenDiarios.hidden = false;
+    this._renderCurrentDiario(true);
+    window.setTimeout(() => e.btnDiarioNext?.focus(), 20);
+  }
+
+  _renderCurrentDiario(playSound = true) {
+    const st = this.diarioState;
+    const e = this.el;
+    if (!st) return;
+
+    const item = st.items[st.index];
+    const total = st.items.length;
+    const isLast = st.index >= total - 1;
+
+    e.diarioCabecera.textContent = item.cabecera || 'EL DIARIO DEL BARRIO';
+    e.diarioFecha.textContent = item.fecha || '';
+    e.diarioTitular.textContent = item.titular || '';
+    e.diarioCuerpo.textContent = item.cuerpo || '';
+    e.diarioPaper.classList.toggle('is-classified', Boolean(item.esClasificado));
+    e.diarioPaper.style.setProperty('--diario-tilt', `${item.inclinacionDeg ?? -1.2}deg`);
+    e.diarioPaper.scrollTop = 0;
+
+    // Reiniciar animación de entrada limpia (o fundido suave con Reducir parpadeo)
+    e.diarioPaper.classList.remove('anim-enter');
+    void e.diarioPaper.offsetWidth;
+    e.diarioPaper.classList.add('anim-enter');
+
+    e.diarioCounter.textContent = st.counterLabel
+      ? st.counterLabel(st.index, total, item)
+      : `${st.index + 1}/${total}`;
+    e.btnDiarioNext.textContent = isLast ? st.lastLabel : st.nextLabel;
+    e.btnDiarioSkip.textContent = st.skipLabel;
+
+    if (e.diarioLive) {
+      const prefix = total > 1 ? `Recorte ${st.index + 1} de ${total}. ` : 'Recorte de diario. ';
+      const datePart = item.fecha ? `${item.fecha}. ` : '';
+      e.diarioLive.textContent = `${prefix}${item.cabecera}. ${datePart}${item.titular}. ${item.cuerpo}`;
+    }
+
+    if (playSound) {
+      st.onPaperSound?.();
+    }
+  }
+
+  _advanceDiario() {
+    const st = this.diarioState;
+    if (!st) return;
+    if (st.index < st.items.length - 1) {
+      st.index += 1;
+      this._renderCurrentDiario(true);
+    } else {
+      this._closeDiario(false);
+    }
+  }
+
+  _closeDiario(skipped) {
+    const st = this.diarioState;
+    if (!st) return;
+    this.diarioState = null;
+    this.el.screenDiarios.hidden = true;
+    this.el.diarioPaper.classList.remove('anim-enter');
+    if (this.el.diarioLive) this.el.diarioLive.textContent = '';
+
+    const cb = st.onComplete;
+    const focusBack = st.returnFocusEl;
+    if (cb) {
+      cb(skipped);
+    }
+    if (focusBack && document.contains(focusBack) && !focusBack.closest('[hidden]')) {
+      focusBack.focus();
     }
   }
 
