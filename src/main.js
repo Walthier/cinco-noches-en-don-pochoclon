@@ -50,10 +50,10 @@ async function toggleFullscreen(ui) {
 
 const ui = new UIController({
   onUiClick: () => audio.playUiClick(),
-  onAcceptWarning: ({ reduceFlicker, subtitles }) => {
+  onAcceptWarning: ({ reduceFlicker, soundCues }) => {
     audio.unlock();
     audio.playUiClick();
-    settings = writeSettings({ ...settings, reduceFlicker, subtitles });
+    settings = writeSettings({ ...settings, reduceFlicker, soundCues });
     ui.syncSettings(settings);
     engine.applySettings(settings);
     engine.enterMenu();

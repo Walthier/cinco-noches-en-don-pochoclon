@@ -67,8 +67,8 @@ export class UIController {
       outVoice: document.getElementById('out-voice'),
       setMuted: document.getElementById('set-muted'),
       setFlicker: document.getElementById('set-flicker'),
+      setCallSubtitles: document.getElementById('set-call-subtitles'),
       setSubtitles: document.getElementById('set-subtitles'),
-      setExplicitSubtitles: document.getElementById('set-explicit-subtitles'),
       setSaleritoHold: document.getElementById('set-salerito-hold'),
       setRelaxedMode: document.getElementById('set-relaxed-mode'),
 
@@ -274,7 +274,7 @@ export class UIController {
     e.btnAcceptWarn.addEventListener('click', () => {
       this.actions.onAcceptWarning({
         reduceFlicker: e.warnFlicker.checked,
-        subtitles: e.warnSubs.checked,
+        soundCues: e.warnSubs.checked,
       });
     });
 
@@ -324,8 +324,8 @@ export class UIController {
         voiceVolume: Number(e.setVoice.value) / 100,
         muted: e.setMuted.checked,
         reduceFlicker: e.setFlicker.checked,
-        subtitles: e.setSubtitles.checked,
-        explicitSubtitles: e.setExplicitSubtitles.checked,
+        callSubtitles: e.setCallSubtitles ? e.setCallSubtitles.checked : true,
+        soundCues: e.setSubtitles.checked,
         saleritoHoldMode: e.setSaleritoHold.checked,
         relaxedMode: e.setRelaxedMode?.checked || false,
       });
@@ -336,8 +336,8 @@ export class UIController {
       e.setVoice,
       e.setMuted,
       e.setFlicker,
+      e.setCallSubtitles,
       e.setSubtitles,
-      e.setExplicitSubtitles,
       e.setSaleritoHold,
       e.setRelaxedMode,
     ]
@@ -507,7 +507,7 @@ export class UIController {
     const e = this.el;
     document.body.classList.toggle('reduce-flicker', Boolean(settings.reduceFlicker));
     e.warnFlicker.checked = Boolean(settings.reduceFlicker);
-    e.warnSubs.checked = Boolean(settings.subtitles);
+    e.warnSubs.checked = Boolean(settings.soundCues);
 
     e.setMaster.value = String(Math.round(settings.masterVolume * 100));
     e.setSfx.value = String(Math.round(settings.sfxVolume * 100));
@@ -517,8 +517,10 @@ export class UIController {
     e.outVoice.textContent = `${e.setVoice.value}%`;
     e.setMuted.checked = Boolean(settings.muted);
     e.setFlicker.checked = Boolean(settings.reduceFlicker);
-    e.setSubtitles.checked = Boolean(settings.subtitles);
-    e.setExplicitSubtitles.checked = Boolean(settings.explicitSubtitles);
+    if (e.setCallSubtitles) {
+      e.setCallSubtitles.checked = Boolean(settings.callSubtitles);
+    }
+    e.setSubtitles.checked = Boolean(settings.soundCues);
     if (e.setSaleritoHold) {
       e.setSaleritoHold.checked = Boolean(settings.saleritoHoldMode);
     }

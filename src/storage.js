@@ -22,8 +22,10 @@ export const DEFAULT_SETTINGS = {
   voiceVolume: 0.85,
   muted: false,
   reduceFlicker: false,
-  subtitles: true,
-  explicitSubtitles: false,
+  // Subtítulos y pistas sonoras de movimiento en pantalla: DESACTIVADOS por defecto
+  soundCues: false,
+  // Subtitulado de la llamada telefónica: ACTIVO por defecto
+  callSubtitles: true,
   saleritoHoldMode: SALERITO_CONFIG.defaultHoldMode,
   relaxedMode: false,
 };
@@ -118,8 +120,14 @@ export function loadSettings() {
       voiceVolume: clamp01(p.voiceVolume, DEFAULT_SETTINGS.voiceVolume),
       muted: Boolean(p.muted),
       reduceFlicker: Boolean(p.reduceFlicker),
-      subtitles: p.subtitles === undefined ? true : Boolean(p.subtitles),
-      explicitSubtitles: Boolean(p.explicitSubtitles),
+      // Compatibilidad con ajustes v1: soundCues arranca desactivado si no existía; callSubtitles respeta subtitles previo o queda activo
+      soundCues: p.soundCues === undefined ? false : Boolean(p.soundCues),
+      callSubtitles:
+        p.callSubtitles !== undefined
+          ? Boolean(p.callSubtitles)
+          : p.subtitles === undefined
+          ? true
+          : Boolean(p.subtitles),
       saleritoHoldMode:
         p.saleritoHoldMode === undefined
           ? SALERITO_CONFIG.defaultHoldMode

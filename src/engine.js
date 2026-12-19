@@ -41,8 +41,8 @@ export class GameEngine {
     this.mode = 'warning'; // 'warning' | 'menu' | 'intro' | 'playing' | 'blackout' | 'jumpscare' | 'win' | 'gameover'
     this.settings = {
       reduceFlicker: false,
-      subtitles: true,
-      explicitSubtitles: false,
+      soundCues: false,
+      callSubtitles: true,
       saleritoHoldMode: SALERITO_CONFIG.defaultHoldMode,
       relaxedMode: false,
     };
@@ -118,8 +118,11 @@ export class GameEngine {
   applySettings(settings) {
     this.settings = { ...this.settings, ...settings };
     audio.applySettings(this.settings);
-    if (!this.settings.subtitles && !this.settings.explicitSubtitles) {
+    if (!this.settings.callSubtitles) {
       this.cb.onSubtitle('');
+    }
+    if (!this.settings.soundCues) {
+      this.cueCaption = { text: '', timer: 0 };
       this.cb.onAudioCue('');
     }
   }
@@ -405,26 +408,14 @@ export class GameEngine {
           audio.playSaleritoFullBell();
           break;
         case 'salerito-low':
-          this._showCue(
-            'La melodía de feria se vuelve lenta y desafinada',
-            `[El balde de ${SALERITO_CONFIG.name} está bajo — revisá CAM 07]`,
-            2.4
-          );
+          this._showCue('Música lenta y desafinada', 2.2);
           break;
         case 'salerito-out':
-          this._showCue(
-            'La melodía de la pochoclera se detuvo',
-            `[¡${SALERITO_CONFIG.name} salió de CAM 07! Dale cuerda antes de 15 s]`,
-            3.2
-          );
+          this._showCue('La música se detuvo', 2.6);
           break;
         case 'salerito-returned':
           audio.playSaleritoFullBell();
-          this._showCue(
-            'La melodía de feria vuelve a sonar',
-            `[${SALERITO_CONFIG.name} volvió a la pochoclera]`,
-            2.2
-          );
+          this._showCue('Campanita y música de feria', 2.0);
           break;
         case 'jumpscare':
           this._triggerJumpscare(ev.id);
@@ -454,14 +445,9 @@ export class GameEngine {
       if (this.cameras.viewedCam === diverted.from || this.cameras.viewedCam === diverted.to) {
         this.cameras.triggerStatic(0.65);
       }
-      const name = ANIMATRONICS[diverted.id]?.name || 'una mascota';
-      this._showCue(
-        'Campanada metálica — pasos alejándose',
-        `[Campana de pedidos: ${name} se desvió de las puertas]`,
-        2.4
-      );
+      this._showCue('Campanada metálica', 2.0);
     } else {
-      this._showCue('Campanada de mostrador', '[Campana de pedidos activada]', 2.0);
+      this._showCue('Campanada metálica', 1.8);
     }
     this._pushHud(true);
     this._pushExtrasUi();
@@ -472,7 +458,7 @@ export class GameEngine {
     if (this.fryer.resetFryer()) {
       audio.playFryerReset();
       audio.setFryerNoise(0);
-      this._showCue('Chasquido de freidora reiniciada', '[Freidora reiniciada correctamente]', 2.0);
+      this._showCue('Chasquido de interruptor', 1.8);
       this._pushExtrasUi();
     }
   }
@@ -507,13 +493,14 @@ export class GameEngine {
     this.edgeTurn = dir;
   }
 
-  _showCue(soundText, explicitText = null, duration = 2.6) {
-    const useExplicit = Boolean(this.settings.explicitSubtitles);
-    if (!useExplicit && !this.settings.subtitles) return;
-    const text = useExplicit ? explicitText || soundText : soundText;
-    if (!text) return;
-    this.cueCaption = { text, timer: duration };
-    this.cb.onAudioCue(text);
+  /**
+   * Pista visual breve del sonido (solo si el jugador activó "Subtítulos y pistas sonoras en pantalla").
+   * Nunca muestra el estado del juego ni avisos tipo "animatrónico en la puerta" o "se fue".
+   */
+  _showCue(soundText, duration = 2.4) {
+    if (!this.settings.soundCues || !soundText) return;
+    this.cueCaption = { text: soundText, timer: duration };
+    this.cb.onAudioCue(soundText);
   }
 
   _triggerBlackout() {
@@ -541,11 +528,7 @@ export class GameEngine {
     this.blackoutAttackAt = 9.5 + Math.random() * 5.0;
     this.cb.onModeChange('blackout', {});
     this._pushSaleritoUi();
-    this._showCue(
-      'Corte eléctrico — zumbido apagándose',
-      '[Se cortó la energía — oscuridad total]',
-      3.5
-    );
+    this._showCue('Zumbido eléctrico apagándose', 3.0);
     this._pushHud(true);
   }
 
@@ -597,7 +580,7 @@ export class GameEngine {
       p.timer = 0;
       audio.playPhoneRing();
       this.cb.onPhoneState(true, true);
-      this._showCue('Timbre de teléfono', '[Suena el teléfono]', 2.0);
+      this._showCue('Timbre de teléfono', 2.0);
     } else if (p.phase === 'ringing' && p.timer >= 2.1) {
       p.phase = 'talking';
       p.timer = 0;
@@ -619,7 +602,7 @@ export class GameEngine {
       }
       if (activeIdx !== p.lineIndex) {
         p.lineIndex = activeIdx;
-        if (this.settings.subtitles || this.settings.explicitSubtitles) {
+        if (this.settings.callSubtitles) {
           this.cb.onSubtitle(activeLine ? `Martín: "${activeLine.text}"` : '');
         }
       }
@@ -672,7 +655,6 @@ export class GameEngine {
           ? 'derecha'
           : 'al frente';
       const sidePrep = sideLabel === 'al frente' ? 'al frente' : `a la ${sideLabel}`;
-      const name = ANIMATRONICS[ev.id]?.name || 'Algo';
 
       switch (ev.type) {
         case 'step': {
@@ -680,52 +662,48 @@ export class GameEngine {
           if (ev.proximity > 0.55) {
             const soundDesc =
               ev.kind === 'rattle'
-                ? `Cascabeleo ${sidePrep}`
+                ? `Crujido seco ${sidePrep}`
                 : ev.kind === 'hollow'
                 ? `Crujido hueco ${sidePrep}`
                 : `Pasos ${sidePrep}`;
-            this._showCue(soundDesc, `[${name} se acerca — ${sideLabel}]`, 2.0);
+            this._showCue(soundDesc, 2.0);
           }
           break;
         }
         case 'vent':
           audio.playVentNoise(ev.pan);
-          this._showCue(`Algo se arrastra ${sidePrep}`, `[${name} en los conductos — ${sideLabel}]`, 2.2);
+          this._showCue(`Algo se arrastra ${sidePrep}`, 2.1);
           break;
         case 'laugh':
           audio.playLaugh(ev.pan, ev.pitch || 1);
-          this._showCue(`Risa lejana ${sidePrep}`, `[Risa de ${name} — ${sideLabel}]`, 2.4);
+          this._showCue(`Risa lejana ${sidePrep}`, 2.2);
           break;
         case 'door-arrive': {
           audio.playFootstep(ev.pan, 1.0, ev.kind);
           const soundNear =
             ev.kind === 'rattle'
-              ? `Cascabeleo cerca ${sidePrep}`
+              ? `Crujido seco cerca ${sidePrep}`
               : ev.kind === 'wet'
               ? `Chisporroteo cerca ${sidePrep}`
               : ev.kind === 'hollow'
-              ? `Crujido seco cerca ${sidePrep}`
-              : `Pasos fuertes ${sidePrep}`;
-          this._showCue(soundNear, `[${name} en la puerta ${sideLabel}]`, 2.4);
+              ? `Crujido cerca ${sidePrep}`
+              : `Pasos cerca ${sidePrep}`;
+          this._showCue(soundNear, 2.2);
           break;
         }
         case 'door-warn': {
           audio.playWhisperCue(ev.pan);
           const warnSound =
             ev.id === 'cheddar'
-              ? `Chisporroteo fuerte ${sidePrep}`
+              ? `Chisporroteo intenso ${sidePrep}`
               : `Respiración metálica ${sidePrep}`;
-          this._showCue(warnSound, `[¡${name} está por atacar en puerta ${sideLabel}!]`, 2.2);
+          this._showCue(warnSound, 2.0);
           break;
         }
         case 'door-knock':
           audio.playDoorKnock(ev.pan);
           this.knockShake = 0.85;
-          this._showCue(
-            `Golpes metálicos ${sidePrep}`,
-            `[Golpes en puerta ${sideLabel} — ${name} se retiró]`,
-            2.2
-          );
+          this._showCue(`Golpes metálicos ${sidePrep}`, 2.0);
           break;
         case 'spotted':
           audio.playSpotted(ev.pan);
@@ -733,27 +711,15 @@ export class GameEngine {
         case 'cheddar-sizzle': {
           audio.playCheddarSizzle(ev.pan, ev.proximity ?? 0.5);
           if ((ev.proximity ?? 0) >= 0.9) {
-            this._showCue(
-              `Burbujeo y chisporroteo cerca ${sidePrep}`,
-              `[${name} hirviendo en puerta ${sideLabel} — mantené la luz 2 s]`,
-              2.2
-            );
+            this._showCue(`Burbujeo y chisporroteo ${sidePrep}`, 2.1);
           } else if ((ev.proximity ?? 0) >= 0.48) {
-            this._showCue(
-              `Chisporroteo ${sidePrep}`,
-              `[${name} acercándose — ${sideLabel}]`,
-              2.0
-            );
+            this._showCue(`Chisporroteo ${sidePrep}`, 1.9);
           }
           break;
         }
         case 'cheddar-repel':
           audio.playCheddarRetreat(ev.pan);
-          this._showCue(
-            `Siseo alejándose ${sidePrep}`,
-            `[${name} retrocedió por la luz]`,
-            2.1
-          );
+          this._showCue(`Siseo suave ${sidePrep}`, 1.8);
           break;
         case 'cheddar-door-bang':
           audio.playDoorKnock(ev.pan);
@@ -763,15 +729,10 @@ export class GameEngine {
             this.power = Math.max(0, this.power - ev.powerPenalty);
             this._pushHud(true);
           }
-          this._showCue(
-            `Golpe metálico y chisporroteo ${sidePrep}`,
-            `[${name} golpeó la puerta ${sideLabel} (-${ev.powerPenalty || 0}% energía)]`,
-            2.4
-          );
+          this._showCue(`Golpe y chisporroteo ${sidePrep}`, 2.2);
           break;
         case 'cheddar-hide':
           audio.playCheddarHide(ev.pan);
-          this._showCue(null, `[${name} se escondió]`, 2.2);
           break;
         case 'cascaron-lock':
           audio.playCascaronLock(ev.pan);
@@ -873,18 +834,10 @@ export class GameEngine {
         if (fev.type === 'fryer-alert') {
           audio.playFryerAlert();
           audio.setFryerNoise(this.fryer.extraNoiseLevel);
-          this._showCue(
-            'Pitido suave de cocina',
-            '[La freidora requiere reinicio en la tablet]',
-            2.4
-          );
+          this._showCue('Pitido suave en la cocina', 2.1);
         } else if (fev.type === 'fryer-overdue') {
           audio.setFryerNoise(this.fryer.extraNoiseLevel);
-          this._showCue(
-            'Zumbido y aceite fuerte en la cocina',
-            '[Freidora ignorada >20 s: subió el consumo y el ruido]',
-            2.5
-          );
+          this._showCue('Zumbido de aceite fuerte', 2.2);
         }
       }
 
@@ -962,11 +915,7 @@ export class GameEngine {
       if (this.blackoutTimer >= 2.2 && !this.blackoutMusicStarted) {
         this.blackoutMusicStarted = true;
         audio.startBlackoutMusic();
-        this._showCue(
-          'Melodía metálica a la izquierda',
-          '[Cajita musical — Don Pollo en la puerta izquierda]',
-          3.0
-        );
+        this._showCue('Melodía metálica a la izquierda', 2.8);
       }
       if (this.blackoutTimer >= 2.2 && this.blackoutTimer < this.blackoutAttackAt - 2.0) {
         const flick = this.settings.reduceFlicker ? 0.65 : Math.sin(this.time * 13) > -0.2 ? 0.88 : 0.22;
