@@ -48,9 +48,22 @@ export const RECORTES_INICIALES = [
   },
 ];
 
-// TODO: definir aquí el recorte final ("final") que se mostrará al completar la Noche 5.
+export const RECORTE_FINAL = {
+  id: 'recorte-final',
+  cabecera: `${DIARIO_NOMBRE} · Edición de la mañana`,
+  fecha: null,
+  esClasificado: false,
+  esFinal: true,
+  inclinacionDeg: -0.9,
+  titular: 'AMANECE EN DON POCHOCLÓN: EL TURNO NOCTURNO TERMINÓ SIN INCIDENTES (O ESO DICEN)',
+  cuerpo:
+    "A las seis de la mañana se apagaron las luces de la pollería, una por una, y un joven salió caminando del local con la mirada fija en el piso. Los vecinos aseguran que la puerta del depósito, cerrada con llave desde hace años, amaneció entreabierta, y que la máquina de pochoclos seguía tibia. Una vecina jura haber visto, minutos antes del amanecer, a un hombre con delantal comprando sal en el kiosco de la esquina. Sobre la caja registradora apareció la llave del depósito y una nota: 'Gracias por aguantar. Mañana hay turno otra vez. —Beto'.",
+};
+
+export const final = RECORTE_FINAL;
+
 export const DIARIOS = {
   nombre: DIARIO_NOMBRE,
   recortes: RECORTES_INICIALES,
-  final: null,
+  final: RECORTE_FINAL,
 };

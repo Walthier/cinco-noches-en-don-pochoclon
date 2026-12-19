@@ -14,6 +14,7 @@ export const DEFAULT_SAVE = {
   customUnlocked: false,
   beat2020: false,
   saleritoTutorialSeen: false,
+  finalVisto: false,
 };
 
 export const DEFAULT_SETTINGS = {
@@ -46,6 +47,7 @@ export function loadSave() {
       customUnlocked: Boolean(parsed.customUnlocked) || highest >= 5,
       beat2020: Boolean(parsed.beat2020),
       saleritoTutorialSeen: Boolean(parsed.saleritoTutorialSeen),
+      finalVisto: Boolean(parsed.finalVisto),
     };
   } catch {
     return { ...DEFAULT_SAVE };
@@ -72,6 +74,7 @@ export function startNewCampaign() {
     customUnlocked: prev.customUnlocked,
     beat2020: prev.beat2020,
     saleritoTutorialSeen: prev.saleritoTutorialSeen,
+    finalVisto: prev.finalVisto,
   });
 }
 
@@ -79,6 +82,12 @@ export function markSaleritoTutorialSeen() {
   const prev = loadSave();
   if (prev.saleritoTutorialSeen) return prev;
   return writeSave({ ...prev, saleritoTutorialSeen: true });
+}
+
+export function markFinalVisto() {
+  const prev = loadSave();
+  if (prev.finalVisto) return prev;
+  return writeSave({ ...prev, finalVisto: true });
 }
 
 export function recordNightComplete(nightNumber, isCustom = false, customLevels = null) {

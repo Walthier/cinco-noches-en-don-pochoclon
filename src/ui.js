@@ -23,6 +23,7 @@ export class UIController {
     this.customSliders = {};
     this.customDrainCtrl = null;
     this.winTimer = null;
+    this.finalDiarioTimer = null;
     this.crankDrag = null;
     this.diarioState = null;
 
@@ -133,6 +134,7 @@ export class UIController {
       winClock: document.querySelector('.win-clock'),
       winTitle: document.getElementById('win-title'),
       winText: document.getElementById('win-text'),
+      winActions: document.querySelector('.win-actions'),
       btnWinNext: document.getElementById('btn-win-next'),
       btnWinMenu: document.getElementById('btn-win-menu'),
 
@@ -656,6 +658,11 @@ export class UIController {
   setMode(mode, info = {}) {
     const e = this.el;
     window.clearTimeout(this.winTimer);
+    window.clearTimeout(this.finalDiarioTimer);
+    if (this.diarioState) {
+      this.diarioState = null;
+      if (e.screenDiarios) e.screenDiarios.hidden = true;
+    }
 
     // Permitir zoom en aviso y menú; bloquear solo durante la pantalla de juego
     const vp = document.getElementById('viewport-meta');
@@ -710,6 +717,19 @@ export class UIController {
         e.winText.textContent = `Tu progreso se guardó. Preparate para la Noche ${info.nightNumber + 1}.`;
         e.btnWinNext.hidden = false;
         e.btnWinNext.textContent = `Continuar a Noche ${info.nightNumber + 1} →`;
+      }
+
+      // Al ganar la Noche 5 por primera vez: primero se muestra "6 AM", luego el recorte final
+      // y recién después el mensaje de desbloqueo de la Noche personalizada.
+      if (info.deferUnlockReveal && typeof info.onAfterSixAM === 'function') {
+        e.winTitle.hidden = true;
+        e.winText.hidden = true;
+        if (e.winActions) e.winActions.hidden = true;
+        this.finalDiarioTimer = window.setTimeout(() => {
+          info.onAfterSixAM();
+        }, 2150);
+      } else {
+        this.revealWinSummary();
       }
     } else if (mode === 'gameover') {
       e.goWho.textContent = `Te atrapó ${info.name || 'una mascota'} · ${info.nightLabel || ''} (${info.hourText || '12 AM'})`;
@@ -895,6 +915,13 @@ export class UIController {
         e.btnTabletStrip.classList.toggle('has-fryer-alert', Boolean(fryer.needsReset && !isTabletOpen && !tabletLocked));
       }
     }
+  }
+
+  revealWinSummary() {
+    const e = this.el;
+    e.winTitle.hidden = false;
+    e.winText.hidden = false;
+    if (e.winActions) e.winActions.hidden = false;
   }
 
   isDiariosOpen() {

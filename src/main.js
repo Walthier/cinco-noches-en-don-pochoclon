@@ -9,6 +9,7 @@ import { GameEngine } from './engine.js';
 import {
   loadSave,
   loadSettings,
+  markFinalVisto,
   markSaleritoTutorialSeen,
   recordNightComplete,
   resetAllProgress,
@@ -108,6 +109,10 @@ const ui = new UIController({
   onViewNewspapers: () => {
     audio.unlock();
     const list = [...DIARIOS.recortes];
+    // El recorte final aparece en "Ver diarios" una vez desbloqueado (tras ganar la Noche 5)
+    if (DIARIOS.final && (save.finalVisto || save.highestCompleted >= 5)) {
+      list.push(DIARIOS.final);
+    }
     ui.openDiarios(list, {
       nextLabel: 'Siguiente →',
       lastLabel: 'Cerrar',
@@ -146,9 +151,34 @@ const ui = new UIController({
 const engine = new GameEngine(canvas, {
   onModeChange: (mode, info) => {
     if (mode === 'win') {
+      const showFinalClipping =
+        Boolean(DIARIOS.final) && !info.isCustom && (info.nightNumber || 1) >= 5 && !save.finalVisto;
       lastCompletedNight = info.nightNumber || 1;
       save = recordNightComplete(info.nightNumber, info.isCustom, info.customLevels);
       ui.syncSave(save);
+
+      if (showFinalClipping) {
+        ui.setMode(mode, {
+          ...info,
+          deferUnlockReveal: true,
+          onAfterSixAM: () => {
+            ui.openDiarios([DIARIOS.final], {
+              nextLabel: 'Continuar',
+              lastLabel: 'Continuar',
+              skipLabel: 'Saltar',
+              counterLabel: () => 'Edición de la mañana',
+              dialogLabel: 'Recorte final — El Diario del Barrio',
+              onPaperSound: () => audio.playPaperRustle(),
+              onComplete: () => {
+                save = markFinalVisto();
+                ui.syncSave(save);
+                ui.revealWinSummary();
+              },
+            });
+          },
+        });
+        return;
+      }
     }
     ui.setMode(mode, info);
   },
