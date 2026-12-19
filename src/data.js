@@ -5,13 +5,23 @@
  */
 
 import { CHEDDAR_CONFIG, CHEDDAR_NAME } from './config/cheddar.js';
+import {
+  ANTI_STRESS_CONFIG,
+  FRYER_CONFIG,
+  NIGHTS_CONFIG,
+  ORDER_BELL_CONFIG,
+} from './config/mechanics.js';
 import { CAMERA_MAP_VIEWBOX, ROOMS, ROOM_BY_ID, ROOM_COUNT } from './config/rooms.js';
 import { SALERITO_CONFIG, SALERITO_NAME } from './config/salerito.js';
 
 export {
+  ANTI_STRESS_CONFIG,
   CAMERA_MAP_VIEWBOX,
   CHEDDAR_CONFIG,
   CHEDDAR_NAME,
+  FRYER_CONFIG,
+  NIGHTS_CONFIG,
+  ORDER_BELL_CONFIG,
   ROOMS,
   ROOM_BY_ID,
   ROOM_COUNT,
@@ -146,7 +156,7 @@ export const ANIMATRONICS = {
   cascaron: {
     id: 'cascaron',
     name: 'El Cascarón',
-    role: 'Desde Noche 3',
+    role: 'Desde Noche 4',
     summary: 'Prototipo agrietado del depósito. Solo se mueve cuando dejás de mirarlo.',
     startRoom: 'cam4',
     moveInterval: 4.9,
@@ -184,76 +194,9 @@ export const ANIMATRONICS = {
 };
 
 /**
- * Definición de las 5 noches principales.
- * hourBoost: subidas graduales de agresividad al entrar a ciertas horas (1..5).
+ * Definición de las 5 noches principales (importada desde src/config/mechanics.js).
  */
-export const NIGHTS = [
-  {
-    number: 1,
-    label: 'Noche 1',
-    subtitle: 'Turno de prueba',
-    graceSeconds: 14,
-    powerMultiplier: 0.9,
-    levels: { pollo: 3, cono: 0, cheddar: 0, cascaron: 0, salerito: 0 },
-    hourBoost: {
-      2: { pollo: 1 },
-      3: { cono: 2 },
-      4: { pollo: 1, cono: 1 },
-    },
-  },
-  {
-    number: 2,
-    label: 'Noche 2',
-    subtitle: 'La pochoclera del mostrador',
-    graceSeconds: 10,
-    powerMultiplier: 0.96,
-    saleritoDrainMult: SALERITO_CONFIG.night2DrainMultiplier,
-    levels: { pollo: 4, cono: 3, cheddar: 0, cascaron: 0, salerito: 3 },
-    hourBoost: {
-      2: { cono: 1 },
-      4: { pollo: 1, cono: 1 },
-    },
-  },
-  {
-    number: 3,
-    label: 'Noche 3',
-    subtitle: 'Salsa hirviendo',
-    graceSeconds: 9,
-    powerMultiplier: 1.0,
-    saleritoDrainMult: 1.0,
-    levels: { pollo: 6, cono: 5, cheddar: 5, cascaron: 0, salerito: 5 },
-    hourBoost: {
-      2: { cheddar: 1 },
-      4: { pollo: 1, cono: 1, cheddar: 1 },
-    },
-  },
-  {
-    number: 4,
-    label: 'Noche 4',
-    subtitle: 'Fallas eléctricas',
-    graceSeconds: 8,
-    powerMultiplier: 1.03,
-    saleritoDrainMult: 1.05,
-    levels: { pollo: 8, cono: 8, cheddar: 7, cascaron: 7, salerito: 7 },
-    hourBoost: {
-      2: { pollo: 1, cono: 1 },
-      4: { cheddar: 1, cascaron: 2, salerito: 1 },
-    },
-  },
-  {
-    number: 5,
-    label: 'Noche 5',
-    subtitle: 'Último turno',
-    graceSeconds: 7,
-    powerMultiplier: 1.06,
-    saleritoDrainMult: 1.12,
-    levels: { pollo: 10, cono: 10, cheddar: 9, cascaron: 9, salerito: 10 },
-    hourBoost: {
-      2: { cascaron: 1, cheddar: 1, salerito: 1 },
-      4: { pollo: 2, cono: 2, salerito: 1 },
-    },
-  },
-];
+export const NIGHTS = NIGHTS_CONFIG;
 
 export const CUSTOM_NIGHT_PRESETS = [
   { name: 'Equilibrada', levels: { pollo: 8, cono: 8, cheddar: 6, cascaron: 6, salerito: 6 }, saleritoDrain: 1.0 },
@@ -274,8 +217,8 @@ export const PHONE_CALLS = {
     { start: 15.3, dur: 4.8, text: 'De noche se mueven por su cuenta. Tu trabajo es simple: aguantá hasta la campana de las 6 AM.' },
     { start: 20.4, dur: 5.0, text: 'Mirá a los costados girando la cámara. En las paredes tenés los botones de las puertas y las luces.' },
     { start: 25.7, dur: 5.0, text: 'Abajo levantás la tablet con las nueve cámaras. Ojo: la energía se acaba rápido si dejás todo prendido.' },
-    { start: 31.0, dur: 5.2, text: 'Esta noche estate atento a Don Pollo por el pasillo izquierdo y a Cono por la derecha.' },
-    { start: 36.5, dur: 4.5, text: 'Si oís pasos cerca, prendé la luz. Si los ves en el marco, cerrá la puerta. ¡Suerte!' },
+    { start: 31.0, dur: 5.2, text: 'Esta noche estate atento a Don Pollo por el pasillo izquierdo. Si hace falta, tenés la campana de pedidos en la tablet.' },
+    { start: 36.5, dur: 4.5, text: 'Si oís pasos cerca, prendé la luz. Si ves una silueta en el marco, cerrá la puerta. ¡Suerte!' },
   ],
   2: [
     { start: 0.4, dur: 3.8, text: '¿Hola? ¡Bien ahí! Pasaste la primera noche.' },
@@ -291,17 +234,16 @@ export const PHONE_CALLS = {
     { start: 15.5, dur: 5.0, text: 'Si cerrás la puerta contra Cheddar, la golpea con fuerza y te gasta energía extra. Y no te olvides de CAM 07.' },
   ],
   4: [
-    { start: 0.4, dur: 3.8, text: '¿Hola?... *kshhh*... Perdón, la línea está andando horrible.' },
-    { start: 4.5, dur: 4.8, text: 'Hoy los cuatro están mucho más inquietos. Los sensores de la oficina no paran de parpadear.' },
-    { start: 9.6, dur: 5.0, text: 'No te quedes mirando una sola cámara. Hacé rondas cortas y ahorrá cada punto de batería.' },
-    { start: 14.9, dur: 4.8, text: 'Si te quedás al 0%, se apaga todo el tablero y... bueno, rezá por estar cerca de las 6.' },
-    { start: 20.0, dur: 4.0, text: 'Aguantá una noche más. *kshhh*' },
+    { start: 0.4, dur: 3.8, text: '¿Hola?... *kshhh*... Hoy se complica bastante el turno.' },
+    { start: 4.5, dur: 5.0, text: 'En el depósito de maíz, CAM 04, despertó El Cascarón: solo parece moverse cuando dejás de mirarlo.' },
+    { start: 9.8, dur: 5.0, text: 'Si la freidora pide reinicio en la tablet, tocala rápido para no gastar energía extra ni tapar el audio.' },
+    { start: 15.1, dur: 4.8, text: 'Usá la campana de pedidos con cabeza cuando se te junten amenazas. Aguantá hasta las 6 AM. *kshhh*' },
   ],
   5: [
     { start: 0.4, dur: 4.2, text: '*kshhh*... ¿Seguís ahí? Te felicito por llegar al último turno.' },
-    { start: 4.9, dur: 5.0, text: 'A mí me cerraron el paso el viernes a las cinco y media. Dejé mi placa arriba del escritorio.' },
-    { start: 10.2, dur: 5.2, text: 'Si escuchás golpes, esperá a confirmar que se fueron antes de abrir. Esta noche no perdonan.' },
-    { start: 15.7, dur: 5.0, text: 'Escuchá bien de qué lado vienen los ruidos, frená al Cascarón y espantá a Cheddar en la tablet.' },
+    { start: 4.9, dur: 5.0, text: 'Hoy están todos activos: Don Pollo, Cono, Cheddar, El Cascarón y Salerito en CAM 07.' },
+    { start: 10.2, dur: 5.2, text: 'Combiná la luz para Cheddar, puertas firmes, la campana de pedidos y rondas rápidas por la pochoclera.' },
+    { start: 15.7, dur: 5.0, text: 'Escuchá bien de qué lado vienen los sonidos y reiniciá la freidora cuando avise.' },
     { start: 21.0, dur: 4.2, text: 'Cuando suene la campana de las 6 AM, salí y no mires atrás. *clic*' },
   ],
 };

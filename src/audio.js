@@ -5,6 +5,7 @@
  * original de apagón, susto final con compresor de seguridad y campana de las 6 AM.
  */
 
+import { FRYER_CONFIG } from './config/mechanics.js';
 import { SALERITO_CONFIG } from './config/salerito.js';
 
 class HorrorAudio {
@@ -18,6 +19,7 @@ class HorrorAudio {
 
     this.fanNodes = null;
     this.lightBuzzNode = null;
+    this.fryerNoiseNode = null;
     this.musicTimer = null;
     this.musicStep = 0;
 
@@ -180,6 +182,7 @@ class HorrorAudio {
 
   stopAmbience() {
     this.setLightBuzz(false);
+    this.setFryerNoise(0);
     this.stopBlackoutMusic();
     if (!this.fanNodes) return;
     const n = this.fanNodes;
@@ -226,6 +229,120 @@ class HorrorAudio {
     this._connectPanned(gain, this.sfx, pan);
     osc.start();
     this.lightBuzzNode = { osc, gain };
+  }
+
+  /**
+   * Ruido ambiente sutil de la freidora cuando se ignora su reinicio más de 20 s.
+   */
+  setFryerNoise(level = 0) {
+    const clamped = Math.max(0, Math.min(1, level));
+    if (clamped <= 0.01) {
+      if (this.fryerNoiseNode && this.ctx) {
+        const { src, gain } = this.fryerNoiseNode;
+        this.fryerNoiseNode = null;
+        try {
+          gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08);
+          src.stop(this.ctx.currentTime + 0.25);
+        } catch {}
+      }
+      return;
+    }
+    const ctx = this.unlock();
+    if (!ctx) return;
+    if (!this.fryerNoiseNode) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      src.loop = true;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1650;
+      bp.Q.value = 1.2;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.0001;
+      src.connect(bp);
+      bp.connect(gain);
+      this._connectPanned(gain, this.ambient, -0.35);
+      src.start();
+      this.fryerNoiseNode = { src, gain };
+    }
+    this.fryerNoiseNode.gain.gain.setTargetAtTime(
+      FRYER_CONFIG.extraNoiseGain * clamped,
+      ctx.currentTime,
+      0.15
+    );
+  }
+
+  /**
+   * Campana metálica de pedidos (señuelo en la tablet).
+   */
+  playOrderBell() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [
+      { f: 1174.66, g: 0.2, d: 0.95 },
+      { f: 2349.32, g: 0.11, d: 0.62 },
+      { f: 3520.0, g: 0.06, d: 0.38 },
+    ].forEach((p) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(p.f, now);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(p.g, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + p.d);
+      osc.connect(gain);
+      gain.connect(this.sfx);
+      osc.start(now);
+      osc.stop(now + p.d + 0.03);
+    });
+  }
+
+  /**
+   * Aviso suave de mantenimiento de freidora.
+   */
+  playFryerAlert() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [660, 880].forEach((f, idx) => {
+      const t = now + idx * 0.14;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.065, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      osc.connect(g);
+      this._connectPanned(g, this.sfx, -0.35);
+      osc.start(t);
+      osc.stop(t + 0.14);
+    });
+  }
+
+  /**
+   * Reinicio mecánico de la freidora.
+   */
+  playFryerReset() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    this.playSwitchClick(-0.35, true);
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1900, now);
+    lp.frequency.exponentialRampToValueAtTime(320, now + 0.25);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+    src.connect(lp);
+    lp.connect(g);
+    this._connectPanned(g, this.sfx, -0.35);
+    src.start(now);
+    src.stop(now + 0.28);
   }
 
   playUiClick() {

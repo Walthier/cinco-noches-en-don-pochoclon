@@ -95,6 +95,8 @@ const ui = new UIController({
   onSaleritoCrank: (deltaRad) => engine.windSaleritoByCrank(deltaRad),
   onSaleritoHold: (holding) => engine.setSaleritoHold(holding),
   onSkipSaleritoTutorial: () => engine.skipSaleritoTutorial(),
+  onRingOrderBell: () => engine.ringOrderBell(),
+  onResetFryer: () => engine.resetFryer(),
   onEdgeTurn: (dir) => engine.setEdgeTurn(dir),
   onHangup: () => engine.hangUpPhone(),
   onRetry: () => {
@@ -129,6 +131,7 @@ const engine = new GameEngine(canvas, {
   onAudioCue: (text) => ui.setAudioCue(text),
   onSaleritoUpdate: (snap, meta) => ui.updateSalerito(snap, meta),
   onSaleritoPop: () => ui.spawnPopcornPop(),
+  onExtrasUpdate: (extras) => ui.updateExtras(extras),
   onSaleritoTutorialDone: () => {
     save = markSaleritoTutorialSeen();
   },

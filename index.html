@@ -178,6 +178,10 @@
             <input type="checkbox" id="set-salerito-hold">
             <span>Dar cuerda manteniendo presionado (botón o Espacio en CAM 07)</span>
           </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="set-relaxed-mode">
+            <span>Modo relajado (baja agresividad 30% y da más reacción; no afecta Noche personalizada)</span>
+          </label>
         </div>
 
         <div class="controls-card">
@@ -313,6 +317,19 @@
               <span class="salerito-hint">Mantené presionado o [Espacio] · [S/↓] baja tablet</span>
             </div>
           </div>
+        </div>
+
+        <!-- Herramientas de la tablet: Campana de pedidos y Mantenimiento de freidora -->
+        <div id="cam-tools-bar" class="cam-tools-bar">
+          <button type="button" id="btn-order-bell" class="cam-tool-btn bell-btn" aria-label="Tocar campana de pedidos">
+            <span class="bell-title">🔔 Campana</span>
+            <span id="bell-pips" class="bell-pips" aria-hidden="true">●●●</span>
+            <span id="bell-meta" class="bell-meta">3/3</span>
+          </button>
+
+          <button type="button" id="btn-fryer-reset" class="cam-tool-btn fryer-btn" hidden aria-label="Reiniciar freidora">
+            <span id="fryer-label">🍳 Reiniciar freidora</span>
+          </button>
         </div>
 
         <div class="cam-map-wrap">

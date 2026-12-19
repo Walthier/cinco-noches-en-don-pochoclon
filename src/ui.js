@@ -70,6 +70,7 @@ export class UIController {
       setSubtitles: document.getElementById('set-subtitles'),
       setExplicitSubtitles: document.getElementById('set-explicit-subtitles'),
       setSaleritoHold: document.getElementById('set-salerito-hold'),
+      setRelaxedMode: document.getElementById('set-relaxed-mode'),
 
       btnHudMute: document.getElementById('btn-hud-mute'),
       btnHudFs: document.getElementById('btn-hud-fs'),
@@ -89,6 +90,11 @@ export class UIController {
       camMapButtons: document.getElementById('cam-map-buttons'),
       btnTabletStrip: document.getElementById('btn-tablet-strip'),
       tabletStripLabel: document.getElementById('tablet-strip-label'),
+      btnOrderBell: document.getElementById('btn-order-bell'),
+      bellPips: document.getElementById('bell-pips'),
+      bellMeta: document.getElementById('bell-meta'),
+      btnFryerReset: document.getElementById('btn-fryer-reset'),
+      fryerLabel: document.getElementById('fryer-label'),
 
       saleritoTutorial: document.getElementById('salerito-tutorial'),
       saleritoTutorialText: document.getElementById('salerito-tutorial-text'),
@@ -321,6 +327,7 @@ export class UIController {
         subtitles: e.setSubtitles.checked,
         explicitSubtitles: e.setExplicitSubtitles.checked,
         saleritoHoldMode: e.setSaleritoHold.checked,
+        relaxedMode: e.setRelaxedMode?.checked || false,
       });
     };
     [
@@ -332,7 +339,10 @@ export class UIController {
       e.setSubtitles,
       e.setExplicitSubtitles,
       e.setSaleritoHold,
-    ].forEach((ctrl) => {
+      e.setRelaxedMode,
+    ]
+      .filter(Boolean)
+      .forEach((ctrl) => {
       ctrl.addEventListener('input', emitSettings);
       ctrl.addEventListener('change', emitSettings);
     });
@@ -412,6 +422,22 @@ export class UIController {
       ev.stopPropagation();
       this.actions.onSkipSaleritoTutorial?.();
     });
+
+    // Campana de pedidos y mantenimiento de freidora en la tablet
+    if (e.btnOrderBell) {
+      e.btnOrderBell.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+      e.btnOrderBell.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this.actions.onRingOrderBell?.();
+      });
+    }
+    if (e.btnFryerReset) {
+      e.btnFryerReset.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+      e.btnFryerReset.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this.actions.onResetFryer?.();
+      });
+    }
 
     // Salerito: manivela circular (arrastrar mouse o dedo en círculos sin cerrar la tablet)
     if (e.saleritoPanel) {
@@ -495,6 +521,9 @@ export class UIController {
     e.setExplicitSubtitles.checked = Boolean(settings.explicitSubtitles);
     if (e.setSaleritoHold) {
       e.setSaleritoHold.checked = Boolean(settings.saleritoHoldMode);
+    }
+    if (e.setRelaxedMode) {
+      e.setRelaxedMode.checked = Boolean(settings.relaxedMode);
     }
 
     e.btnMenuMute.setAttribute('aria-pressed', String(settings.muted));
@@ -717,6 +746,39 @@ export class UIController {
     puff.style.setProperty('--py', `${py}px`);
     fx.appendChild(puff);
     window.setTimeout(() => puff.remove(), 620);
+  }
+
+  updateExtras({ bell, fryer, isTabletOpen = false } = {}) {
+    const e = this.el;
+    if (bell && e.btnOrderBell) {
+      const filled = '●'.repeat(Math.max(0, bell.usesLeft));
+      const empty = '○'.repeat(Math.max(0, bell.maxUses - bell.usesLeft));
+      if (e.bellPips) e.bellPips.textContent = filled + empty;
+      if (e.bellMeta) {
+        if (bell.usesLeft <= 0) {
+          e.bellMeta.textContent = 'Sin usos';
+        } else if (bell.cooldown > 0.05) {
+          e.bellMeta.textContent = `${Math.ceil(bell.cooldown)}s`;
+        } else {
+          e.bellMeta.textContent = `${bell.usesLeft}/${bell.maxUses}`;
+        }
+      }
+      e.btnOrderBell.disabled = !bell.ready;
+    }
+
+    if (fryer && e.btnFryerReset) {
+      e.btnFryerReset.hidden = !fryer.needsReset;
+      e.btnFryerReset.classList.toggle('is-overdue', Boolean(fryer.overdue));
+      if (e.fryerLabel) {
+        e.fryerLabel.textContent = fryer.overdue
+          ? '🍳 Freidora sobrecargada — Reiniciar'
+          : '🍳 Reiniciar freidora';
+      }
+    }
+
+    if (e.btnTabletStrip && fryer) {
+      e.btnTabletStrip.classList.toggle('has-fryer-alert', Boolean(fryer.needsReset && !isTabletOpen));
+    }
   }
 
   showToast(message, durationMs = 5200) {

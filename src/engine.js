@@ -11,7 +11,16 @@ import { drawCameraFeed } from './art/rooms.js';
 import { clamp, lerp } from './art/utils.js';
 import { audio } from './audio.js';
 import { CameraSystem } from './cameras.js';
-import { ANIMATRONICS, GAME_CONFIG, NIGHTS, PHONE_CALLS, ROOM_BY_ID, SALERITO_CONFIG } from './data.js';
+import {
+  ANIMATRONICS,
+  ANTI_STRESS_CONFIG,
+  GAME_CONFIG,
+  NIGHTS,
+  PHONE_CALLS,
+  ROOM_BY_ID,
+  SALERITO_CONFIG,
+} from './data.js';
+import { FryerSystem, OrderBellSystem } from './mechanics.js';
 import { SaleritoSystem } from './salerito.js';
 
 function hitTest(px, py, rect) {
@@ -34,6 +43,7 @@ export class GameEngine {
       subtitles: true,
       explicitSubtitles: false,
       saleritoHoldMode: SALERITO_CONFIG.defaultHoldMode,
+      relaxedMode: false,
     };
     this.time = 0;
     this.frameTick = 0;
@@ -76,6 +86,8 @@ export class GameEngine {
     this.ai = new AnimatronicAI(NIGHTS[0]);
     this.cameras = new CameraSystem();
     this.salerito = new SaleritoSystem(NIGHTS[0]);
+    this.orderBell = new OrderBellSystem();
+    this.fryer = new FryerSystem();
     this.saleritoHolding = false;
     this.saleritoTutorialSeen = false;
     this.saleritoTutorialTimer = 0;
@@ -141,6 +153,8 @@ export class GameEngine {
     this.mode = 'menu';
     this.cameras.reset();
     this.salerito.reset(null);
+    this.orderBell.reset();
+    this.fryer.reset();
     this.saleritoHolding = false;
     this.saleritoTutorialTimer = 0;
     this.leftLight = false;
@@ -150,6 +164,7 @@ export class GameEngine {
     this.doorDarkness = 0;
     this.doorCooldown = { left: 0, right: 0 };
     audio.setLightBuzz(false);
+    audio.setFryerNoise(0);
     audio.stopBlackoutMusic();
     audio.resetSaleritoMusic();
     audio.startAmbience('menu');
@@ -158,6 +173,7 @@ export class GameEngine {
     this.cb.onSubtitle('');
     this.cb.onAudioCue('');
     this._pushSaleritoUi();
+    this._pushExtrasUi();
   }
 
   setSaleritoTutorialSeen(seen) {
@@ -220,12 +236,15 @@ export class GameEngine {
     this.ai.reset(this.nightConfig);
     this.cameras.reset();
     this.salerito.reset(this.nightConfig);
+    this.orderBell.reset();
+    this.fryer.reset();
     this.saleritoHolding = false;
     this.saleritoTutorialTimer =
       this.salerito.active && !this.saleritoTutorialSeen && !isCustom
         ? SALERITO_CONFIG.tutorialDurationSeconds
         : 0;
     audio.resetSaleritoMusic();
+    audio.setFryerNoise(0);
 
     // Llamada telefónica (en Noches 1 a 5)
     const lines = !isCustom ? PHONE_CALLS[this.nightConfig.number] || [] : [];
@@ -259,6 +278,7 @@ export class GameEngine {
     });
     this._pushHud(true);
     this._pushSaleritoUi();
+    this._pushExtrasUi();
   }
 
   retryNight() {
@@ -334,6 +354,7 @@ export class GameEngine {
     this._recalcUsage();
     this._pushHud(true);
     this._pushSaleritoUi();
+    this._pushExtrasUi();
   }
 
   selectCamera(camId) {
@@ -414,6 +435,49 @@ export class GameEngine {
     });
   }
 
+  ringOrderBell() {
+    if (this.mode !== 'playing' || !this.cameras.targetOpen) return;
+    const res = this.orderBell.ring();
+    if (!res.ok) return;
+
+    audio.playOrderBell();
+    this.power = Math.max(0, this.power - res.powerCost);
+    const diverted = this.ai.divertClosestFromDoors(res.stunSeconds);
+    if (diverted) {
+      if (this.cameras.viewedCam === diverted.from || this.cameras.viewedCam === diverted.to) {
+        this.cameras.triggerStatic(0.65);
+      }
+      const name = ANIMATRONICS[diverted.id]?.name || 'una mascota';
+      this._showCue(
+        'Campanada metálica — pasos alejándose',
+        `[Campana de pedidos: ${name} se desvió de las puertas]`,
+        2.4
+      );
+    } else {
+      this._showCue('Campanada de mostrador', '[Campana de pedidos activada]', 2.0);
+    }
+    this._pushHud(true);
+    this._pushExtrasUi();
+  }
+
+  resetFryer() {
+    if (this.mode !== 'playing' || !this.cameras.targetOpen) return;
+    if (this.fryer.resetFryer()) {
+      audio.playFryerReset();
+      audio.setFryerNoise(0);
+      this._showCue('Chasquido de freidora reiniciada', '[Freidora reiniciada correctamente]', 2.0);
+      this._pushExtrasUi();
+    }
+  }
+
+  _pushExtrasUi() {
+    this.cb.onExtrasUpdate?.({
+      bell: this.orderBell.getSnapshot(),
+      fryer: this.fryer.getSnapshot(),
+      isTabletOpen: this.mode === 'playing' && this.cameras.targetOpen,
+    });
+  }
+
   hangUpPhone() {
     if (this.phone.phase === 'ringing' || this.phone.phase === 'talking' || this.phone.phase === 'waiting') {
       this.phone.phase = 'done';
@@ -450,6 +514,7 @@ export class GameEngine {
     }
     this.hangUpPhone();
     audio.setLightBuzz(false);
+    audio.setFryerNoise(0);
     audio.setAmbienceLevel('blackout');
     audio.playPowerDown();
 
@@ -477,6 +542,7 @@ export class GameEngine {
     this.leftLight = false;
     this.rightLight = false;
     this.hangUpPhone();
+    audio.setFryerNoise(0);
     audio.playJumpscare(whoId);
     audio.setAmbienceLevel('off');
     this.cb.onTabletChange(false, this.cameras.activeCam, false);
@@ -492,6 +558,7 @@ export class GameEngine {
     this.cameras.toggle(false);
     this.cameras.openAmt = 0;
     this.hangUpPhone();
+    audio.setFryerNoise(0);
     audio.playSixAM();
     audio.setAmbienceLevel('off');
     this.cb.onTabletChange(false, this.cameras.activeCam, false);
@@ -781,10 +848,34 @@ export class GameEngine {
         this.cb.onTabletChange(true, this.cameras.activeCam, this.cameras.cam3Down);
       }
 
-      // Consumo de energía
+      // Mecánicas extra: recarga de campana de pedidos y mantenimiento de freidora
+      this.orderBell.update(dt);
+      const fryerEvs = this.fryer.update(dt, { blackout: false });
+      for (const fev of fryerEvs) {
+        if (fev.type === 'fryer-alert') {
+          audio.playFryerAlert();
+          audio.setFryerNoise(this.fryer.extraNoiseLevel);
+          this._showCue(
+            'Pitido suave de cocina',
+            '[La freidora requiere reinicio en la tablet]',
+            2.4
+          );
+        } else if (fev.type === 'fryer-overdue') {
+          audio.setFryerNoise(this.fryer.extraNoiseLevel);
+          this._showCue(
+            'Zumbido y aceite fuerte en la cocina',
+            '[Freidora ignorada >20 s: subió el consumo y el ruido]',
+            2.5
+          );
+        }
+      }
+
+      // Consumo de energía (la tablet mantiene su consumo original; freidora vencida suma un poco)
       const activeSystems = this._recalcUsage();
       const drain =
-        (GAME_CONFIG.POWER_BASE_PER_SEC + activeSystems * GAME_CONFIG.POWER_EXTRA_PER_SYSTEM) *
+        (GAME_CONFIG.POWER_BASE_PER_SEC +
+          activeSystems * GAME_CONFIG.POWER_EXTRA_PER_SYSTEM +
+          this.fryer.extraPowerPerSec) *
         (this.nightConfig.powerMultiplier || 1);
       this.power = Math.max(0, this.power - drain * dt);
       if (this.power <= 0) {
@@ -795,7 +886,10 @@ export class GameEngine {
       this._updatePan(dt);
       this._updatePhone(dt);
 
-      // IA de los animatrónicos (estado exacto de puertas cerradas)
+      // Modo relajado: solo aplica en las noches normales (NO afecta la Noche personalizada)
+      const relaxedActive = Boolean(this.settings.relaxedMode && !this.isCustom);
+
+      // IA de los animatrónicos (estado exacto de puertas cerradas + reglas anti-estrés)
       const events = this.ai.update(dt, {
         elapsed: this.elapsed,
         viewedCam: this.cameras.viewedCam,
@@ -806,6 +900,7 @@ export class GameEngine {
         lights: { left: this.leftLight, right: this.rightLight },
         cam3Down: this.cameras.cam3Down,
         blackout: false,
+        relaxedMode: relaxedActive,
       });
       this._handleAIEvents(events);
 
@@ -817,7 +912,12 @@ export class GameEngine {
           const windEvs = this.salerito.windByHold(dt);
           this._handleSaleritoEvents(windEvs);
         }
-        const salEvs = this.salerito.update(dt, { elapsed: this.elapsed, blackout: false });
+        const salEvs = this.salerito.update(dt, {
+          elapsed: this.elapsed,
+          blackout: false,
+          drainScale: relaxedActive ? ANTI_STRESS_CONFIG.relaxedAggressionScale : 1.0,
+          walkScale: relaxedActive ? ANTI_STRESS_CONFIG.relaxedReactionMultiplier : 1.0,
+        });
         this._handleSaleritoEvents(salEvs);
         audio.updateSaleritoMusic(dt, {
           active: this.salerito.active,
@@ -829,6 +929,7 @@ export class GameEngine {
 
       this._pushHud(false);
       this._pushSaleritoUi();
+      this._pushExtrasUi();
     } else if (this.mode === 'blackout') {
       // El reloj sigue avanzando (posibilidad épica de llegar a las 6 AM durante el apagón)
       this.elapsed += dt;
@@ -975,12 +1076,14 @@ export class GameEngine {
       this.pausedByHidden = document.hidden;
       if (document.hidden) {
         audio.setLightBuzz(false);
+        audio.setFryerNoise(0);
         audio.stopBlackoutMusic();
         audio.setAmbienceLevel('off');
       } else {
         this.lastNow = performance.now();
         if (this.mode === 'playing') {
           audio.setAmbienceLevel(this.cameras.targetOpen ? 'tablet' : 'office');
+          audio.setFryerNoise(this.fryer.extraNoiseLevel);
         } else if (this.mode === 'blackout') {
           audio.setAmbienceLevel('blackout');
           if (this.blackoutMusicStarted && this.blackoutTimer < this.blackoutAttackAt - 2.0) {

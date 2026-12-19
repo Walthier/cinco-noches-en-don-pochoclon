@@ -3,7 +3,13 @@
  * Módulo puro (sin DOM) para poder probar y simular noches completas en Node.
  */
 
-import { ANIMATRONICS, ANIMATRONIC_IDS, CHEDDAR_CONFIG, ROOM_BY_ID } from './data.js';
+import {
+  ANIMATRONICS,
+  ANIMATRONIC_IDS,
+  ANTI_STRESS_CONFIG,
+  CHEDDAR_CONFIG,
+  ROOM_BY_ID,
+} from './data.js';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -44,6 +50,7 @@ export class AnimatronicAI {
         moveTimer: 0,
         doorTimer: 0,
         doorMax: def.basePatience,
+        warnAt: Math.max(ANTI_STRESS_CONFIG.minDoorReactionMarginSec, def.basePatience - 3.5),
         blockedTimer: 0,
         halfWarned: false,
         spotted: false,
@@ -76,6 +83,67 @@ export class AnimatronicAI {
     return null;
   }
 
+  getDoorThreatCount() {
+    return (this.getDoorOccupant('left') ? 1 : 0) + (this.getDoorOccupant('right') ? 1 : 0);
+  }
+
+  /**
+   * Campana de pedidos (señuelo): desvía a la mascota más cercana a las puertas por unos segundos.
+   */
+  divertClosestFromDoors(stunSeconds = 7.5, rng = Math.random) {
+    const scoreByRoom = {
+      'door-left': 100,
+      'door-right': 100,
+      cam5: 72,
+      cam6: 72,
+      cam9: 48,
+      cam8: 44,
+      cam3: 36,
+      cam2: 24,
+      cam4: 20,
+      cam7: 18,
+      cam1: 0,
+    };
+
+    let best = null;
+    let bestScore = -1;
+    for (const id of ANIMATRONIC_IDS) {
+      const e = this.entities[id];
+      if (e.level <= 0 && !e.room.startsWith('door-')) continue;
+      const baseScore = scoreByRoom[e.room] ?? 10;
+      const urgencyBonus = e.room.startsWith('door-') ? e.doorTimer * 2 : 0;
+      const score = baseScore + urgencyBonus;
+      if (score > bestScore && baseScore > 0) {
+        bestScore = score;
+        best = e;
+      }
+    }
+
+    if (!best) return null;
+
+    const def = ANIMATRONICS[best.id];
+    const from = best.room;
+    const retreatPool = def.retreatRooms && def.retreatRooms.length > 0 ? def.retreatRooms : ['cam2'];
+    const dest =
+      best.id === 'cheddar'
+        ? CHEDDAR_CONFIG.startRoom
+        : retreatPool[Math.floor(rng() * retreatPool.length)];
+
+    best.room = dest;
+    best.doorTimer = 0;
+    best.blockedTimer = 0;
+    best.lightRepelTimer = 0;
+    best.sizzleTimer = 0;
+    best.halfWarned = false;
+    best.spotted = false;
+    best.targetSide = null;
+    best.stunnedTimer = Math.max(best.stunnedTimer, stunSeconds);
+    best.moveTimer = 0;
+
+    const pan = from === 'door-left' ? -0.85 : from === 'door-right' ? 0.85 : ROOM_BY_ID[from]?.pan ?? 0;
+    return { id: best.id, from, to: dest, pan };
+  }
+
   getRoomOccupants(roomId) {
     const list = [];
     for (const id of ANIMATRONIC_IDS) {
@@ -105,8 +173,16 @@ export class AnimatronicAI {
       lights = { left: false, right: false },
       cam3Down = false,
       blackout = false,
+      relaxedMode = false,
+      maxDoorThreats = this.nightConfig.maxDoorThreats ??
+        (this.nightConfig.number <= 2
+          ? ANTI_STRESS_CONFIG.maxDoorThreatsNight1To2
+          : ANTI_STRESS_CONFIG.maxDoorThreatsNight3Plus),
       rng = Math.random,
     } = ctx;
+
+    const aggressionScale = relaxedMode ? ANTI_STRESS_CONFIG.relaxedAggressionScale : 1.0;
+    const reactionMult = relaxedMode ? ANTI_STRESS_CONFIG.relaxedReactionMultiplier : 1.0;
 
     const events = [];
     if (blackout) return events;
@@ -208,7 +284,7 @@ export class AnimatronicAI {
           e.blockedTimer = 0;
           e.lightRepelTimer = Math.max(0, e.lightRepelTimer - dt * CHEDDAR_CONFIG.lightRepelDecayRate);
           e.doorTimer += dt;
-          if (!e.halfWarned && e.doorTimer >= e.doorMax * 0.48) {
+          if (!e.halfWarned && e.doorTimer >= e.warnAt) {
             e.halfWarned = true;
             events.push({ type: 'door-warn', id, side, pan });
           }
@@ -255,7 +331,7 @@ export class AnimatronicAI {
           e.blockedTimer = 0;
         }
 
-        if (!e.halfWarned && e.doorTimer >= e.doorMax * 0.48) {
+        if (!e.halfWarned && e.doorTimer >= e.warnAt) {
           e.halfWarned = true;
           if (!doorClosedNow) {
             events.push({ type: 'door-warn', id, side, pan });
@@ -279,12 +355,13 @@ export class AnimatronicAI {
         continue;
       }
 
-      // Tirada periódica de movimiento (estilo FNaF: roll 1..20 <= level)
+      // Tirada periódica de movimiento (estilo FNaF: roll 1..20 <= level efectivo)
       e.moveTimer += dt;
       if (e.moveTimer >= def.moveInterval) {
         e.moveTimer -= def.moveInterval;
-        const roll = Math.floor(rng() * 20) + 1;
-        if (roll > e.level) continue;
+        const effectiveLevel = e.level * aggressionScale;
+        const roll = rng() * 20;
+        if (roll >= effectiveLevel) continue;
 
         let choices = def.transitions[e.room];
         if (id === 'cheddar') {
@@ -296,6 +373,9 @@ export class AnimatronicAI {
         if (!choices || choices.length === 0) continue;
         const nextRoom = pickWeighted(choices, rng);
 
+        // Regla anti-estrés: máximo 1 amenaza simultánea en puertas en Noches 1-2 y 2 desde Noche 3 (sin contar Salerito)
+        const enteringDoor = nextRoom === 'door-left' || nextRoom === 'door-right';
+        if (enteringDoor && this.getDoorThreatCount() >= maxDoorThreats) continue;
         // Justicia: nunca dos animatrónicos en la misma puerta al mismo tiempo
         if (nextRoom === 'door-left' && this.getDoorOccupant('left')) continue;
         if (nextRoom === 'door-right' && this.getDoorOccupant('right')) continue;
@@ -307,7 +387,7 @@ export class AnimatronicAI {
           events.push({ type: 'cam-static', room: viewedCam });
         }
 
-        if (nextRoom === 'door-left' || nextRoom === 'door-right') {
+        if (enteringDoor) {
           const side = nextRoom === 'door-left' ? 'left' : 'right';
           const pan = side === 'left' ? -0.9 : 0.9;
           e.doorTimer = 0;
@@ -316,7 +396,17 @@ export class AnimatronicAI {
           e.sizzleTimer = 0;
           e.halfWarned = false;
           e.spotted = false;
-          e.doorMax = lerp(def.basePatience, def.minPatience, clamp((e.level - 1) / 19, 0, 1));
+          // Garantizar margen de reacción (~1,5 s tras llegar) + pista sonora clara 3–5 s antes del ataque
+          const basePat = lerp(def.basePatience, def.minPatience, clamp((e.level - 1) / 19, 0, 1)) * reactionMult;
+          const minAllowed =
+            ANTI_STRESS_CONFIG.minDoorReactionMarginSec + ANTI_STRESS_CONFIG.preAttackAudioLeadMinSec;
+          e.doorMax = Math.max(minAllowed, basePat);
+          const leadTime = clamp(
+            e.doorMax - ANTI_STRESS_CONFIG.minDoorReactionMarginSec,
+            ANTI_STRESS_CONFIG.preAttackAudioLeadMinSec,
+            ANTI_STRESS_CONFIG.preAttackAudioLeadMaxSec
+          );
+          e.warnAt = Math.max(ANTI_STRESS_CONFIG.minDoorReactionMarginSec, e.doorMax - leadTime);
           if (id === 'cheddar') {
             events.push({ type: 'cheddar-sizzle', id, side, pan, proximity: 1.0, room: nextRoom, arrived: true });
           } else {

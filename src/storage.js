@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS = {
   subtitles: true,
   explicitSubtitles: false,
   saleritoHoldMode: SALERITO_CONFIG.defaultHoldMode,
+  relaxedMode: false,
 };
 
 export function loadSave() {
@@ -123,6 +124,7 @@ export function loadSettings() {
         p.saleritoHoldMode === undefined
           ? SALERITO_CONFIG.defaultHoldMode
           : Boolean(p.saleritoHoldMode),
+      relaxedMode: Boolean(p.relaxedMode),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
