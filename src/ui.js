@@ -708,7 +708,9 @@ export class UIController {
         e.saleritoPopcornGroup.setAttribute('transform', `translate(0, ${offsetY.toFixed(1)})`);
       }
       if (e.saleritoStatus) {
-        if (snap.state === 'walking') {
+        if (snap.pausedByCall) {
+          e.saleritoStatus.textContent = 'En pausa (llamada)';
+        } else if (snap.state === 'walking') {
           e.saleritoStatus.textContent = `¡Salió! Dale cuerda (~${Math.ceil(snap.walkRemaining)}s)`;
         } else if (snap.isLow) {
           e.saleritoStatus.textContent = '¡Casi vacío!';

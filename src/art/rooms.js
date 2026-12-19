@@ -448,9 +448,10 @@ export function drawCam7Mostrador(ctx, w, h, t, present, reduceFlicker, extraSta
   // Vidrio interior de la pochoclera
   ctx.fillStyle = 'rgba(24, 34, 32, 0.78)';
   ctx.fillRect(px + pw * 0.09, py + ph * 0.16, pw * 0.82, ph * 0.66);
-  // Tapa roja a rayas de la máquina (se abre si Salerito asoma o salió)
+  // Tapa roja a rayas de la máquina (en Noche 1 o durante la llamada queda quieta como ambientación)
   const sal = extraState?.salerito;
-  const lidTilt = sal?.active
+  const salLiveThreat = Boolean(sal?.active && !sal?.pausedByCall);
+  const lidTilt = salLiveThreat
     ? sal.state === 'walking'
       ? -0.45
       : sal.state === 'peeking'
@@ -480,8 +481,8 @@ export function drawCam7Mostrador(ctx, w, h, t, present, reduceFlicker, extraSta
   );
   ctx.fill();
 
-  // Silueta placeholder de Salerito dentro / asomándose de la pochoclera
-  if (sal?.active && sal.state !== 'walking') {
+  // Silueta placeholder de Salerito dentro / asomándose (inactiva en Noche 1 y pausada durante la llamada)
+  if (salLiveThreat && sal.state !== 'walking') {
     ctx.save();
     ctx.globalAlpha = sal.state === 'peeking' ? 0.92 : 0.36;
     const peekOffset = sal.state === 'peeking' ? ph * 0.26 : ph * 0.68;

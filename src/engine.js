@@ -260,7 +260,7 @@ export class GameEngine {
 
     this.ai.reset(this.nightConfig);
     this.cameras.reset();
-    this.salerito.reset(this.nightConfig);
+    this.salerito.reset(this.nightConfig, isCustom);
     this.fundador.reset(this.nightConfig, isCustom);
     this.orderBell.reset();
     this.fryer.reset();
@@ -440,11 +440,13 @@ export class GameEngine {
   }
 
   _pushSaleritoUi() {
+    const initialCallActive = this.phone.isInitialCallRunning;
     this.cb.onSaleritoUpdate?.(this.salerito.getSnapshot(), {
       isTabletOpen: this.mode === 'playing' && this.cameras.targetOpen,
       activeCam: this.cameras.activeCam,
       holdMode: Boolean(this.settings.saleritoHoldMode),
-      tutorialActive: this.mode === 'playing' && this.saleritoTutorialTimer > 0,
+      // No mostrar el tutorial de Salerito como distracción/amenaza mientras suena la llamada inicial
+      tutorialActive: this.mode === 'playing' && !initialCallActive && this.saleritoTutorialTimer > 0,
     });
   }
 
@@ -787,8 +789,8 @@ export class GameEngine {
         this._pushHud(true);
       }
 
-      // Tutorial breve de Salerito (5 s, auto-cierre la primera vez)
-      if (this.saleritoTutorialTimer > 0) {
+      // Tutorial breve de Salerito (5 s, arranca recién al terminar o cortar la llamada inicial)
+      if (this.saleritoTutorialTimer > 0 && !this.phone.isInitialCallRunning) {
         this.saleritoTutorialTimer = Math.max(0, this.saleritoTutorialTimer - dt);
         if (this.saleritoTutorialTimer <= 0) {
           this.saleritoTutorialSeen = true;
@@ -851,8 +853,10 @@ export class GameEngine {
       });
       this._handleAIEvents(events);
 
-      // Mecánica pasiva de Salerito (CAM 07): dar cuerda en modo mantener o actualizar desgaste + melodía
+      // Mecánica pasiva de Salerito (CAM 07):
+      // Inactivo en Noche 1 (< SALERITO_PRIMERA_NOCHE_ACTIVA) y pausado mientras dura la llamada inicial de Beto
       if (this.mode === 'playing' && this.salerito.active) {
+        const initialCallActive = this.phone.isInitialCallRunning;
         const viewingCam7 = this.cameras.targetOpen && this.cameras.activeCam === SALERITO_CONFIG.cameraId;
         const holdingSpace = Boolean(this.settings.saleritoHoldMode && viewingCam7 && this.keys.has('Space'));
         if (viewingCam7 && (this.saleritoHolding || holdingSpace)) {
@@ -862,12 +866,14 @@ export class GameEngine {
         const salEvs = this.salerito.update(dt, {
           elapsed: this.elapsed,
           blackout: false,
+          callActive: initialCallActive,
           drainScale: relaxedActive ? ANTI_STRESS_CONFIG.relaxedAggressionScale : 1.0,
           walkScale: relaxedActive ? ANTI_STRESS_CONFIG.relaxedReactionMultiplier : 1.0,
         });
         this._handleSaleritoEvents(salEvs);
+        // Mientras dura la llamada inicial, Salerito no suena como amenaza
         audio.updateSaleritoMusic(dt, {
-          active: this.salerito.active,
+          active: this.salerito.active && !initialCallActive,
           meter: this.salerito.meter,
           viewingCam7,
           playing: this.mode === 'playing',

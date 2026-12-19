@@ -15,7 +15,7 @@ import {
   POSTER_HONK_CONFIG,
 } from './config/mechanics.js';
 import { CAMERA_MAP_VIEWBOX, ROOMS, ROOM_BY_ID, ROOM_COUNT } from './config/rooms.js';
-import { SALERITO_CONFIG, SALERITO_NAME } from './config/salerito.js';
+import { SALERITO_CONFIG, SALERITO_NAME, SALERITO_PRIMERA_NOCHE_ACTIVA } from './config/salerito.js';
 
 export {
   ANTI_STRESS_CONFIG,
@@ -36,6 +36,7 @@ export {
   ROOM_COUNT,
   SALERITO_CONFIG,
   SALERITO_NAME,
+  SALERITO_PRIMERA_NOCHE_ACTIVA,
 };
 
 export const GAME_CONFIG = {

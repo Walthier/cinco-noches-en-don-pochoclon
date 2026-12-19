@@ -3,21 +3,24 @@
  * Permite simular la mecánica de cuerda, caminata de 15 s y frenado desde Node.
  */
 
-import { SALERITO_CONFIG } from './config/salerito.js';
+import { SALERITO_CONFIG, SALERITO_PRIMERA_NOCHE_ACTIVA } from './config/salerito.js';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
 
 export class SaleritoSystem {
-  constructor(nightConfig = null) {
-    this.reset(nightConfig);
+  constructor(nightConfig = null, isCustom = false) {
+    this.reset(nightConfig, isCustom);
   }
 
-  reset(nightConfig = null) {
-    const level = clamp(Number(nightConfig?.levels?.salerito) || 0, 0, 20);
-    this.level = level;
-    this.active = level > 0;
+  reset(nightConfig = null, isCustom = false) {
+    this.nightNumber = nightConfig?.number ?? 1;
+    this.isCustom = Boolean(isCustom);
+    const unlockedByNight = this.isCustom || this.nightNumber >= SALERITO_PRIMERA_NOCHE_ACTIVA;
+    const rawLevel = clamp(Number(nightConfig?.levels?.salerito) || 0, 0, 20);
+    this.level = unlockedByNight ? rawLevel : 0;
+    this.active = unlockedByNight && this.level > 0;
     this.graceSeconds = nightConfig?.graceSeconds ?? 10;
     this.drainMultiplier = Number(nightConfig?.saleritoDrainMult) || 1.0;
     this.walkDuration = SALERITO_CONFIG.walkDurationSeconds;
@@ -29,10 +32,12 @@ export class SaleritoSystem {
     this.wasFull = true;
     this.windingRecently = 0;
     this.warningNotified = false;
+    this.pausedByCall = false;
   }
 
   applyLevelDelta(delta) {
     if (!delta) return;
+    if (!this.isCustom && this.nightNumber < SALERITO_PRIMERA_NOCHE_ACTIVA) return;
     this.level = clamp(this.level + delta, 0, 20);
     if (this.level > 0) this.active = true;
   }
@@ -109,15 +114,27 @@ export class SaleritoSystem {
 
   update(dt, ctx = {}) {
     const events = [];
-    if (!this.active || ctx.blackout) return events;
+    if (!this.active || ctx.blackout) {
+      this.pausedByCall = false;
+      return events;
+    }
 
     const elapsed = ctx.elapsed ?? 0;
     const drainScale = ctx.drainScale ?? 1.0; // ej. 0.7 en Modo relajado
     const walkScale = ctx.walkScale ?? 1.0; // ej. 1.35 en Modo relajado
+    const callActive = Boolean(ctx.callActive);
     this.walkDuration = SALERITO_CONFIG.walkDurationSeconds * walkScale;
+    this.pausedByCall = callActive;
 
     if (this.windingRecently > 0) {
       this.windingRecently = Math.max(0, this.windingRecently - dt);
+    }
+
+    // Regla 4.2: durante la llamada inicial (Noche 2+), el medidor NO baja y Salerito NO puede salir
+    if (callActive) {
+      this.state = 'inside';
+      this.walkTimer = 0;
+      return events;
     }
 
     if (elapsed < this.graceSeconds) return events;
@@ -161,6 +178,7 @@ export class SaleritoSystem {
       state: this.state,
       isLow: this.isLow,
       isDanger: this.isDanger,
+      pausedByCall: this.pausedByCall,
       crankAngle: this.crankAngle,
       walkProgress: this.state === 'walking' ? clamp(this.walkTimer / Math.max(1, this.walkDuration), 0, 1) : 0,
       walkRemaining: this.state === 'walking' ? Math.max(0, this.walkDuration - this.walkTimer) : this.walkDuration,

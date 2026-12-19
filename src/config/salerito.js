@@ -10,14 +10,17 @@
 
 export const SALERITO_NAME = 'Salerito';
 
+// Punto único de control para decidir desde qué noche de campaña se activa la mecánica de Salerito
+export const SALERITO_PRIMERA_NOCHE_ACTIVA = 2;
+
 export const SALERITO_CONFIG = {
   id: 'salerito',
   name: SALERITO_NAME,
-  role: 'Pochoclera CAM 07 · Noche 2+',
+  role: `Pochoclera CAM 07 · Noche ${SALERITO_PRIMERA_NOCHE_ACTIVA}+`,
   summary:
     'Marioneta de hilos con forma de salero escondida en la pochoclera del mostrador. Dale cuerda en CAM 07 para mantener lleno el balde.',
   cameraId: 'cam7',
-  startNight: 2,
+  startNight: SALERITO_PRIMERA_NOCHE_ACTIVA,
   accent: '#facc15',
   isPassiveThreat: true, // Amenaza pasiva: NO cuenta para el máximo de amenazas simultáneas en puertas
 
