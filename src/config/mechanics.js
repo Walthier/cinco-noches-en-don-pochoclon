@@ -36,6 +36,20 @@ export const ANTI_STRESS_CONFIG = {
 };
 
 /**
+ * Easter egg del cartel en la pared de la oficina (tocar el pico de la mascota).
+ * TODO (arte): reemplazar el cartel procedural placeholder por arte final en public/img/office-poster.png
+ */
+export const POSTER_HONK_CONFIG = {
+  cooldownSeconds: 1.0, // Pausa mínima de 1 segundo entre usos
+  durationSeconds: 0.2, // Salto de tono corto (~0,2 s)
+  waveType: 'triangle',
+  freqStart: 350,
+  freqPeak: 540,
+  freqEnd: 430,
+  artTodo: 'TODO: reemplazar cartel placeholder de la oficina por imagen final en public/img/office-poster.png',
+};
+
+/**
  * Curva de dificultad de las 5 noches (adaptada a las 5 mascotas del juego):
  * - Noche 1: 0–3, solo la mascota principal (Don Pollo).
  * - Noche 2: 3–5, entra Cono y Salerito (con tutorial y desgaste lento).

@@ -17,6 +17,7 @@ import {
   GAME_CONFIG,
   NIGHTS,
   PHONE_CALLS,
+  POSTER_HONK_CONFIG,
   ROOM_BY_ID,
   SALERITO_CONFIG,
 } from './data.js';
@@ -80,6 +81,8 @@ export class GameEngine {
     this.rightLightLevel = 0;
     this.doorDarkness = 0;
     this.knockShake = 0;
+    this.posterHonkCooldown = 0;
+    this.posterHonkAnim = 0;
     this.hitBoxes = {};
 
     // Sistemas
@@ -163,6 +166,8 @@ export class GameEngine {
     this.rightLightLevel = 0;
     this.doorDarkness = 0;
     this.doorCooldown = { left: 0, right: 0 };
+    this.posterHonkCooldown = 0;
+    this.posterHonkAnim = 0;
     audio.setLightBuzz(false);
     audio.setFryerNoise(0);
     audio.stopBlackoutMusic();
@@ -230,6 +235,8 @@ export class GameEngine {
     this.rightLightLevel = 0;
     this.doorDarkness = 0;
     this.knockShake = 0;
+    this.posterHonkCooldown = 0;
+    this.posterHonkAnim = 0;
     this.keys.clear();
     this.edgeTurn = 0;
 
@@ -468,6 +475,15 @@ export class GameEngine {
       this._showCue('Chasquido de freidora reiniciada', '[Freidora reiniciada correctamente]', 2.0);
       this._pushExtrasUi();
     }
+  }
+
+  triggerPosterHonk() {
+    if (this.mode !== 'playing' || this.cameras.targetOpen) return false;
+    if (this.posterHonkCooldown > 0) return false;
+    this.posterHonkCooldown = POSTER_HONK_CONFIG.cooldownSeconds;
+    this.posterHonkAnim = 1.0;
+    audio.playPosterHonk();
+    return true;
   }
 
   _pushExtrasUi() {
@@ -804,6 +820,8 @@ export class GameEngine {
     );
     this.doorCooldown.left = Math.max(0, this.doorCooldown.left - dt);
     this.doorCooldown.right = Math.max(0, this.doorCooldown.right - dt);
+    this.posterHonkCooldown = Math.max(0, this.posterHonkCooldown - dt);
+    this.posterHonkAnim = Math.max(0, this.posterHonkAnim - dt * 4.5);
     this.knockShake = Math.max(0, this.knockShake - dt * 2.4);
 
     // Transiciones suaves de luz de pasillo y oscurecimiento por amenaza en puerta
@@ -1020,6 +1038,7 @@ export class GameEngine {
           reduceFlicker: this.settings.reduceFlicker,
           knockShake: this.knockShake,
           power: this.power,
+          posterHonkAnim: this.posterHonkAnim,
           phoneActive: this.phone.phase === 'ringing' || this.phone.phase === 'talking',
         },
         this.frameTick
@@ -1166,6 +1185,11 @@ export class GameEngine {
         }
         if (hitTest(px, py, this.hitBoxes.rightLight)) {
           this.toggleLight('right');
+          return;
+        }
+        // Easter egg del cartel: tocar el pico de la mascota (pausa 1 s, sin gasto de energía)
+        if (hitTest(px, py, this.hitBoxes.posterBeak)) {
+          this.triggerPosterHonk();
           return;
         }
       }

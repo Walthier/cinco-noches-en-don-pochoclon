@@ -10,6 +10,7 @@ import {
   FRYER_CONFIG,
   NIGHTS_CONFIG,
   ORDER_BELL_CONFIG,
+  POSTER_HONK_CONFIG,
 } from './config/mechanics.js';
 import { CAMERA_MAP_VIEWBOX, ROOMS, ROOM_BY_ID, ROOM_COUNT } from './config/rooms.js';
 import { SALERITO_CONFIG, SALERITO_NAME } from './config/salerito.js';
@@ -22,6 +23,7 @@ export {
   FRYER_CONFIG,
   NIGHTS_CONFIG,
   ORDER_BELL_CONFIG,
+  POSTER_HONK_CONFIG,
   ROOMS,
   ROOM_BY_ID,
   ROOM_COUNT,

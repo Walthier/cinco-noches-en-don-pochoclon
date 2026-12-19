@@ -5,7 +5,7 @@
  * original de apagón, susto final con compresor de seguridad y campana de las 6 AM.
  */
 
-import { FRYER_CONFIG } from './config/mechanics.js';
+import { FRYER_CONFIG, POSTER_HONK_CONFIG } from './config/mechanics.js';
 import { SALERITO_CONFIG } from './config/salerito.js';
 
 class HorrorAudio {
@@ -343,6 +343,57 @@ class HorrorAudio {
     this._connectPanned(g, this.sfx, -0.35);
     src.start(now);
     src.stop(now + 0.28);
+  }
+
+  /**
+   * Easter egg del cartel de la oficina: bocinita corta ("honk") original
+   * generada con Web Audio API (onda triangular + armónico cuadrado con salto de tono ~0,2 s).
+   * Pasa por `this.sfx` para respetar volumen de efectos, volumen general y silencio.
+   */
+  playPosterHonk() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = POSTER_HONK_CONFIG.durationSeconds || 0.2;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1850;
+    lp.connect(this.sfx);
+
+    // Onda principal (triangular) con salto de tono tipo bocinita
+    const osc1 = ctx.createOscillator();
+    osc1.type = POSTER_HONK_CONFIG.waveType || 'triangle';
+    osc1.frequency.setValueAtTime(POSTER_HONK_CONFIG.freqStart, now);
+    osc1.frequency.exponentialRampToValueAtTime(POSTER_HONK_CONFIG.freqPeak, now + dur * 0.36);
+    osc1.frequency.exponentialRampToValueAtTime(POSTER_HONK_CONFIG.freqEnd, now + dur);
+
+    const g1 = ctx.createGain();
+    g1.gain.setValueAtTime(0.0001, now);
+    g1.gain.linearRampToValueAtTime(0.24, now + 0.014);
+    g1.gain.setValueAtTime(0.2, now + dur * 0.65);
+    g1.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.02);
+    osc1.connect(g1);
+    g1.connect(lp);
+
+    // Armónico sutil cuadrado para timbre nasal de bocina de juguete
+    const osc2 = ctx.createOscillator();
+    osc2.type = 'square';
+    osc2.frequency.setValueAtTime(POSTER_HONK_CONFIG.freqStart * 1.5, now);
+    osc2.frequency.exponentialRampToValueAtTime(POSTER_HONK_CONFIG.freqPeak * 1.5, now + dur * 0.36);
+    osc2.frequency.exponentialRampToValueAtTime(POSTER_HONK_CONFIG.freqEnd * 1.5, now + dur);
+
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.0001, now);
+    g2.gain.linearRampToValueAtTime(0.065, now + 0.014);
+    g2.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc2.connect(g2);
+    g2.connect(lp);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + dur + 0.03);
+    osc2.stop(now + dur + 0.03);
   }
 
   playUiClick() {

@@ -251,6 +251,7 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     reduceFlicker = false,
     knockShake = 0,
     power = 100,
+    posterHonkAnim = 0,
   } = state;
 
   // Coordenadas lógicas basadas en altura 720
@@ -303,7 +304,14 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     }
     ctx.globalAlpha = 1;
 
-    // Póster central "DON POCHOCLÓN — ¡BIENVENIDO!"
+    // Póster central "DON POCHOCLÓN" con cara de mascota (Easter egg: tocar el pico hace "honk")
+    // TODO: reemplazar arte placeholder del cartel por imagen final en public/img/office-poster.png
+    const honkBounce = !reduceFlicker && posterHonkAnim > 0 ? Math.sin(posterHonkAnim * Math.PI) * 0.06 : 0;
+    ctx.save();
+    ctx.translate(0, -145);
+    ctx.scale(1 + honkBounce, 1 - honkBounce * 0.5);
+    ctx.translate(0, 145);
+
     ctx.fillStyle = '#18141c';
     roundRect(ctx, -110, -238, 220, 186, 6);
     ctx.fill();
@@ -327,6 +335,7 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
       staring: true,
       glowEyes: false,
     });
+    ctx.restore();
 
     // Cartelito lateral de reglas
     ctx.fillStyle = '#25211c';
@@ -596,10 +605,14 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     h: r.h * scale,
   });
 
+  // Área interactiva del pico de Don Pollo en el cartel de la pared (Easter egg)
+  const posterBeakWorld = { x: -24, y: -168, w: 48, h: 40 };
+
   return {
     leftDoor: toScreen(leftHits.door),
     leftLight: toScreen(leftHits.light),
     rightDoor: toScreen(rightHits.door),
     rightLight: toScreen(rightHits.light),
+    posterBeak: toScreen(posterBeakWorld),
   };
 }
