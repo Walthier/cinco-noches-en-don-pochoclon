@@ -887,8 +887,13 @@ body.reduce-flicker .rec-dot {
     top: max(62px, calc(env(safe-area-inset-top) + 52px));
     max-width: 90vw;
   }
+  .phone-btn {
+    top: max(94px, calc(env(safe-area-inset-top) + 84px));
+    left: 50%;
+    transform: translateX(-50%);
+  }
   .audio-cue {
-    top: max(98px, calc(env(safe-area-inset-top) + 88px));
+    top: max(132px, calc(env(safe-area-inset-top) + 122px));
   }
   .touch-turn {
     top: 72%;
@@ -908,7 +913,7 @@ body.reduce-flicker .rec-dot {
   }
   .subtitle-box {
     bottom: auto;
-    top: max(132px, calc(env(safe-area-inset-top) + 122px));
+    top: max(166px, calc(env(safe-area-inset-top) + 156px));
   }
 }
 
