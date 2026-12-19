@@ -506,42 +506,47 @@ body.reduce-flicker .intake-stamp {
 }
 
 /* ==========================================================================
-   MENÚ PRINCIPAL — PORTADA GRUPAL EN CAPAS + RESPONSIVE (PC / CELULAR)
+   MENÚ PRINCIPAL — PORTADA EN PRIMER PLANO ESCALONADO (CLAROSCURO + ESTÁTICA CRT)
    ========================================================================== */
 .screen-menu {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   overflow: hidden;
-  background: #050407;
+  background: #020104;
   padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
     max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
-/* Capa 0: fondo del pasillo/salón oscuro de la pollería (placeholder CSS / TODO public/img/menu/fondo.webp) */
+/* Capa 0: oscuridad profunda a la izquierda y foco lateral sutil sobre el grupo (TODO public/img/menu/fondo.webp) */
 .menu-bg-layer {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-color: #060409;
+  background-color: #020104;
   background-image:
-    /* Viñeta fuerte envolvente y zona oscura de lectura a la izquierda */
-    linear-gradient(90deg, rgba(4, 3, 7, 0.94) 0%, rgba(4, 3, 7, 0.78) 28%, rgba(4, 3, 7, 0.28) 54%, rgba(4, 3, 7, 0.62) 100%),
-    radial-gradient(ellipse 68% 66% at 64% 48%, rgba(44, 18, 22, 0.42) 0%, rgba(16, 10, 18, 0.68) 48%, rgba(4, 3, 7, 0.96) 86%),
-    /* Luz fría sutil de techo de pasillo sobre el grupo */
-    radial-gradient(ellipse 46% 32% at 63% 14%, rgba(232, 220, 192, 0.08) 0%, transparent 72%),
-    /* Sombra del piso en la base */
-    linear-gradient(to top, rgba(3, 2, 5, 0.96) 0%, rgba(3, 2, 5, 0.55) 14%, transparent 34%),
-    /* Rayas verticales muy tenues rojas y crema (empapelado viejo de pollería) */
+    linear-gradient(
+      90deg,
+      rgba(2, 1, 4, var(--menu-left-vignette, 0.94)) 0%,
+      rgba(2, 1, 4, 0.88) 30%,
+      rgba(2, 1, 4, 0.14) 56%,
+      rgba(2, 1, 4, 0.42) 100%
+    ),
+    radial-gradient(
+      ellipse 56% 68% at 62% 52%,
+      var(--menu-spotlight-tint, rgba(210, 140, 82, 0.09)) 0%,
+      rgba(38, 14, 16, 0.18) 46%,
+      rgba(2, 1, 4, 0.98) 84%
+    ),
     repeating-linear-gradient(
       90deg,
-      rgba(153, 27, 27, 0.09) 0px,
-      rgba(153, 27, 27, 0.09) 24px,
-      rgba(232, 220, 192, 0.032) 24px,
-      rgba(232, 220, 192, 0.032) 48px,
-      rgba(8, 6, 12, 0.16) 48px,
-      rgba(8, 6, 12, 0.16) 72px
+      rgba(153, 27, 27, 0.055) 0px,
+      rgba(153, 27, 27, 0.055) 26px,
+      rgba(232, 220, 192, 0.02) 26px,
+      rgba(232, 220, 192, 0.02) 52px,
+      rgba(4, 3, 7, 0.18) 52px,
+      rgba(4, 3, 7, 0.18) 78px
     );
 }
 
@@ -551,24 +556,55 @@ body.reduce-flicker .intake-stamp {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 62% center;
-  opacity: 0.42;
+  object-position: 64% center;
+  opacity: 0.36;
 }
 
-/* Capa de grano de estática muy leve y viñeta (sin destellos fuertes) */
+/* Capa de estática horizontal estilo monitor CRT + viñeta lateral (sin destellos bruscos) */
 .menu-grain-layer {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 4;
   pointer-events: none;
   background-image:
-    radial-gradient(ellipse 92% 86% at 56% 48%, transparent 46%, rgba(2, 1, 5, 0.78) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)' opacity='0.065'/%3E%3C/svg%3E");
-  opacity: 0.88;
+    /* Viñeta envolvente oscura que funde los bordes y deja limpia la lectura izquierda */
+    linear-gradient(90deg, rgba(2, 1, 4, 0.72) 0%, rgba(2, 1, 4, 0.28) 28%, transparent 48%, rgba(2, 1, 4, 0.42) 100%),
+    radial-gradient(ellipse 90% 88% at 60% 50%, transparent 42%, rgba(2, 1, 4, 0.76) 100%),
+    /* Líneas de barrido CRT muy finas */
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.032) 0px,
+      rgba(255, 255, 255, 0.032) 1px,
+      rgba(0, 0, 0, 0.22) 1px,
+      rgba(0, 0, 0, 0.22) 3px
+    );
 }
 
-body.reduce-flicker .menu-grain-layer {
-  opacity: 0.48;
+.menu-grain-layer::before {
+  content: '';
+  position: absolute;
+  inset: -12% 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='140'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.06 0.92' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='140' filter='url(%23s)' opacity='0.48'/%3E%3C/svg%3E");
+  background-size: 260px 150px;
+  opacity: var(--menu-static-opacity, 0.42);
+  mix-blend-mode: screen;
+  animation: menuStaticDrift 6s linear infinite;
+  will-change: transform;
+}
+
+@keyframes menuStaticDrift {
+  0% {
+    transform: translateY(0%);
+  }
+  100% {
+    transform: translateY(6%);
+  }
+}
+
+body.reduce-flicker .menu-grain-layer::before {
+  animation: none;
+  opacity: 0.14;
 }
 
 /* Barra superior derecha: Audio y Pantalla completa */
@@ -576,7 +612,7 @@ body.reduce-flicker .menu-grain-layer {
   position: absolute;
   top: max(14px, env(safe-area-inset-top));
   right: max(16px, env(safe-area-inset-right));
-  z-index: 8;
+  z-index: 9;
   display: flex;
   justify-content: flex-end;
   pointer-events: auto;
@@ -605,8 +641,8 @@ body.reduce-flicker .menu-grain-layer {
 .menu-header {
   position: relative;
   z-index: 6;
-  max-width: clamp(270px, 31vw, 520px);
-  padding: clamp(0.2rem, 1.2dvh, 0.9rem) 0 0 clamp(0.2rem, 1.4vw, 1.4rem);
+  max-width: clamp(270px, 33vw, 520px);
+  padding: clamp(0.45rem, 2.4dvh, 1.8rem) 0 0 clamp(0.35rem, 2.2vw, 2.2rem);
   pointer-events: auto;
 }
 
@@ -617,16 +653,18 @@ body.reduce-flicker .menu-grain-layer {
   letter-spacing: 3px;
   color: #f87171;
   font-weight: 700;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.98);
 }
 
 .menu-title {
   margin: 0;
-  font-size: clamp(1.65rem, min(4.2vw, 6.4dvh), 3.65rem);
+  font-family: var(--mono);
+  font-size: clamp(1.65rem, min(4.1vw, 6.2dvh), 3.45rem);
   font-weight: 900;
-  line-height: 1.04;
+  line-height: 1.06;
+  letter-spacing: -0.5px;
   color: #f8fafc;
-  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.98);
+  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.98), 0 0 2px rgba(0, 0, 0, 1);
 }
 
 .menu-title span {
@@ -634,42 +672,44 @@ body.reduce-flicker .menu-grain-layer {
 }
 
 .menu-stars {
-  min-height: 18px;
-  margin: clamp(0.25rem, 1dvh, 0.65rem) 0 0;
-  font-size: clamp(0.95rem, 2.2dvh, 1.25rem);
-  letter-spacing: 4px;
-  color: #fbbf24;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+  min-height: 20px;
+  margin: clamp(0.35rem, 1.2dvh, 0.85rem) 0 0;
+  font-size: clamp(1.1rem, 2.6dvh, 1.55rem);
+  letter-spacing: 6px;
+  color: #fde047;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.98);
 }
 
-/* Escenario de la portada grupal en capas (escritorio: centro y derecha, sin tapar caras ni ojos) */
+/* Escenario de primer plano escalonado a toda altura en el lado derecho (escritorio) */
 .menu-band-stage {
   position: absolute;
-  left: clamp(300px, 30vw, 500px);
-  right: clamp(6px, 2vw, 44px);
-  top: clamp(36px, 6dvh, 72px);
-  bottom: 0;
+  left: clamp(285px, 28vw, 480px);
+  right: -16px;
+  top: -14px;
+  bottom: -14px;
   z-index: 2;
   display: flex;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: flex-end;
   overflow: hidden;
   pointer-events: none;
 }
 
 .menu-band-group {
   position: relative;
-  width: min(100%, calc(86dvh * 1.72));
-  aspect-ratio: 1000 / 580;
+  width: min(100%, calc(104dvh * 1.38));
+  aspect-ratio: 1000 / 720;
   max-height: 100%;
   flex-shrink: 0;
 }
 
-/* Capas individuales de cada personaje */
+/* Capas individuales de cada personaje (posicionadas desde src/data/menu.js) */
 .menu-char {
   position: absolute;
   bottom: 0;
   pointer-events: none;
+  transform: rotate(var(--char-rot, 0deg));
+  transform-origin: bottom center;
   will-change: transform, opacity;
 }
 
@@ -686,56 +726,15 @@ body.reduce-flicker .menu-grain-layer {
   object-position: bottom center;
 }
 
-/* El Fundador: silueta pálida y translúcida detrás del grupo */
+/* El Fundador: aparición pálida translúcida muy tenue en el vacío oscuro */
 .menu-char-fundador {
-  left: 38.2%;
-  width: 23.6%;
-  bottom: 31%;
-  aspect-ratio: 220 / 340;
-  z-index: 2;
-  opacity: 0.44;
-  transition: opacity 1.1s ease, transform 1.1s ease;
+  opacity: 0.3;
+  transition: opacity 1.15s ease, transform 1.15s ease;
 }
 
 .menu-char-fundador.is-fading {
-  opacity: 0.04;
-  transform: translateY(-7px) scale(0.985);
-}
-
-/* Salerito (extremo izquierdo del grupo) */
-.menu-char-salerito {
-  left: 2%;
-  width: 19.5%;
-  bottom: 4%;
-  aspect-ratio: 180 / 340;
-  z-index: 3;
-}
-
-/* Pollo "DP" (centro-izquierda) */
-.menu-char-pollo {
-  left: 19%;
-  width: 23.5%;
-  bottom: 1%;
-  aspect-ratio: 220 / 360;
-  z-index: 4;
-}
-
-/* Pochoclo (centro, el más destacado) */
-.menu-char-pochoclo {
-  left: 36.2%;
-  width: 27.6%;
-  bottom: -1%;
-  aspect-ratio: 260 / 390;
-  z-index: 6;
-}
-
-/* Cheddar (derecha) */
-.menu-char-cheddar {
-  left: 64.5%;
-  width: 26.5%;
-  bottom: 0%;
-  aspect-ratio: 230 / 350;
-  z-index: 5;
+  opacity: 0.03;
+  transform: translateY(-8px) scale(0.98) rotate(var(--char-rot, 0deg));
 }
 
 /* Capa separada de ojos brillantes (animación SOLO con transform y opacity) */
@@ -748,13 +747,13 @@ body.reduce-flicker .menu-grain-layer {
 .menu-eye {
   position: absolute;
   border-radius: 50%;
-  background: var(--eye-color, #fff);
+  background: radial-gradient(circle at 38% 36%, #ffffff 0%, var(--eye-color, #fff) 54%, rgba(0, 0, 0, 0.2) 100%);
   box-shadow:
-    0 0 6px var(--eye-color, #fff),
-    0 0 14px var(--eye-glow, rgba(255, 255, 255, 0.85)),
-    0 0 24px var(--eye-glow, rgba(255, 255, 255, 0.55));
+    0 0 5px var(--eye-color, #fff),
+    0 0 13px var(--eye-glow, rgba(255, 255, 255, 0.85)),
+    0 0 22px var(--eye-glow, rgba(255, 255, 255, 0.45));
   transform: translate(-50%, -50%) scaleY(1);
-  opacity: 0.96;
+  opacity: var(--eye-base-opacity, 0.96);
   transition: transform 200ms ease-in-out, opacity 200ms ease-in-out;
   will-change: transform, opacity;
 }
@@ -762,7 +761,7 @@ body.reduce-flicker .menu-grain-layer {
 /* Parpadeo suave de un personaje a la vez */
 .menu-char-eyes.is-blinking .menu-eye {
   transform: translate(-50%, -50%) scaleY(0.08);
-  opacity: 0.12;
+  opacity: 0.1;
 }
 
 /* Detalle sutil aleatorio (un solo ojo se apaga un instante) */
@@ -777,14 +776,14 @@ body.reduce-flicker .menu-eye,
 body.reduce-flicker .menu-char-eyes.is-blinking .menu-eye,
 body.reduce-flicker .menu-eye.is-eye-out {
   transform: translate(-50%, -50%) scaleY(1);
-  opacity: 0.96;
+  opacity: var(--eye-base-opacity, 0.96);
   transition: none;
 }
 
 body.reduce-flicker .menu-char-fundador,
 body.reduce-flicker .menu-char-fundador.is-fading {
-  opacity: 0.44;
-  transform: none;
+  opacity: 0.3;
+  transform: rotate(var(--char-rot, 0deg));
   transition: none;
 }
 
@@ -797,7 +796,7 @@ body.reduce-flicker .menu-char-fundador.is-fading {
   align-items: flex-start;
   gap: clamp(0.18rem, 0.85dvh, 0.45rem);
   max-width: clamp(275px, 29vw, 430px);
-  padding: 0 0 clamp(0.45rem, 2.6dvh, 2rem) clamp(0.2rem, 1.4vw, 1.4rem);
+  padding: 0 0 clamp(0.65rem, 3.2dvh, 2.4rem) clamp(0.35rem, 2.2vw, 2.2rem);
   pointer-events: auto;
 }
 
@@ -813,9 +812,9 @@ body.reduce-flicker .menu-char-fundador.is-fading {
   font-family: var(--mono);
   font-size: clamp(1rem, min(2.2vw, 3.1dvh), 1.42rem);
   font-weight: 700;
-  color: #f1f5f9;
+  color: #f8fafc;
   text-align: left;
-  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.98);
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.98), 0 0 3px rgba(0, 0, 0, 1);
   transition: transform 0.14s ease, color 0.14s ease;
 }
 
@@ -883,8 +882,8 @@ body.reduce-flicker .menu-char-fundador.is-fading {
 
 /* --------------------------------------------------------------------------
    CELULAR VERTICAL (360x640, 390x844, 412x915):
-   Título arriba, grupo en la mitad superior (Pochoclo al centro) y menú debajo
-   en una sola columna con botones táctiles >= 44 px y texto >= 16 px.
+   Título arriba, grupo en primer plano en la mitad superior (Pochoclo al centro)
+   y menú debajo en una sola columna con botones táctiles >= 44 px y texto >= 16 px.
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) and (orientation: portrait) {
   .screen-menu {
@@ -900,17 +899,8 @@ body.reduce-flicker .menu-char-fundador.is-fading {
   .menu-bg-layer {
     position: fixed;
     background-image:
-      linear-gradient(to bottom, rgba(4, 3, 7, 0.86) 0%, rgba(4, 3, 7, 0.24) 36%, rgba(4, 3, 7, 0.84) 58%, rgba(4, 3, 7, 0.97) 100%),
-      radial-gradient(ellipse 84% 48% at 50% 34%, rgba(54, 20, 24, 0.48) 0%, rgba(12, 8, 16, 0.72) 56%, rgba(4, 3, 7, 0.98) 92%),
-      repeating-linear-gradient(
-        90deg,
-        rgba(153, 27, 27, 0.09) 0px,
-        rgba(153, 27, 27, 0.09) 20px,
-        rgba(232, 220, 192, 0.032) 20px,
-        rgba(232, 220, 192, 0.032) 40px,
-        rgba(8, 6, 12, 0.16) 40px,
-        rgba(8, 6, 12, 0.16) 60px
-      );
+      linear-gradient(to bottom, rgba(2, 1, 4, 0.88) 0%, rgba(2, 1, 4, 0.16) 36%, rgba(2, 1, 4, 0.86) 58%, rgba(2, 1, 4, 0.98) 100%),
+      radial-gradient(ellipse 84% 48% at 50% 34%, rgba(165, 92, 42, 0.14) 0%, rgba(10, 6, 14, 0.72) 56%, rgba(2, 1, 4, 0.98) 92%);
   }
 
   .menu-grain-layer {
@@ -945,7 +935,7 @@ body.reduce-flicker .menu-char-fundador.is-fading {
   }
 
   .menu-title {
-    font-size: clamp(1.55rem, 6.8vw, 2.25rem);
+    font-size: clamp(1.5rem, 6.6vw, 2.2rem);
   }
 
   .menu-stars {
@@ -963,8 +953,9 @@ body.reduce-flicker .menu-char-fundador.is-fading {
     right: auto;
     top: auto;
     bottom: auto;
-    width: 100%;
-    height: clamp(190px, 34dvh, 325px);
+    width: calc(100% + 28px);
+    margin-left: -14px;
+    height: clamp(195px, 34dvh, 330px);
     flex-shrink: 0;
     align-items: flex-end;
     justify-content: center;
@@ -972,13 +963,13 @@ body.reduce-flicker .menu-char-fundador.is-fading {
     border-bottom: 1px solid rgba(148, 163, 184, 0.18);
   }
 
-  /* Recorte con criterio: Pochoclo al centro y toda la banda encuadrada */
+  /* Encuadre cerrado en celular vertical con Pochoclo al centro y toda la banda visible */
   .menu-band-group {
-    width: 112%;
-    max-width: 560px;
-    aspect-ratio: 1000 / 580;
+    width: 108%;
+    max-width: 520px;
+    aspect-ratio: 1000 / 720;
     max-height: 100%;
-    transform: translateX(0);
+    transform: translateX(-6%);
   }
 
   .menu-nav {
@@ -993,14 +984,14 @@ body.reduce-flicker .menu-char-fundador.is-fading {
     min-height: 46px;
     padding: 0.5rem 0.55rem;
     font-size: 1.08rem;
-    background: rgba(10, 8, 15, 0.62);
-    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(8, 6, 12, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.22);
   }
 
   .menu-link.is-selected:not(:disabled),
   .menu-link:focus-visible {
     border-color: rgba(251, 191, 36, 0.65);
-    background: rgba(24, 16, 18, 0.82);
+    background: rgba(24, 16, 18, 0.86);
     transform: none;
   }
 
@@ -1015,7 +1006,7 @@ body.reduce-flicker .menu-char-fundador.is-fading {
 
 /* --------------------------------------------------------------------------
    CELULAR HORIZONTAL (640x360, 844x390, 915x412):
-   Menú a la izquierda (con scroll vertical si falta altura), grupo a la derecha,
+   Menú a la izquierda (con scroll vertical si falta altura), primer plano a la derecha,
    nada cortado, botones táctiles >= 44 px y texto >= 16 px.
    -------------------------------------------------------------------------- */
 @media (max-height: 540px) and (orientation: landscape) {
@@ -1040,7 +1031,7 @@ body.reduce-flicker .menu-char-fundador.is-fading {
     display: grid;
     grid-template-columns: minmax(238px, 42vw) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    column-gap: 0.75rem;
+    column-gap: 0.65rem;
     row-gap: 0.35rem;
     height: 100%;
     pointer-events: auto;
@@ -1060,7 +1051,7 @@ body.reduce-flicker .menu-char-fundador.is-fading {
   }
 
   .menu-title {
-    font-size: clamp(1.18rem, 5.4dvh, 1.65rem);
+    font-size: clamp(1.16rem, 5.2dvh, 1.62rem);
     line-height: 1.05;
   }
 
@@ -1093,14 +1084,14 @@ body.reduce-flicker .menu-char-fundador.is-fading {
     min-height: 44px;
     padding: 0.38rem 0.45rem;
     font-size: 16px;
-    background: rgba(10, 8, 15, 0.58);
-    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(8, 6, 12, 0.7);
+    border: 1px solid rgba(148, 163, 184, 0.2);
   }
 
   .menu-link.is-selected:not(:disabled),
   .menu-link:focus-visible {
     border-color: rgba(251, 191, 36, 0.65);
-    background: rgba(24, 16, 18, 0.82);
+    background: rgba(24, 16, 18, 0.86);
     transform: none;
   }
 
@@ -1120,16 +1111,17 @@ body.reduce-flicker .menu-char-fundador.is-fading {
     right: auto;
     top: auto;
     bottom: auto;
-    width: 100%;
-    height: 100%;
-    padding-top: 42px;
+    width: calc(100% + 16px);
+    height: calc(100% + 16px);
+    margin-top: -8px;
+    margin-bottom: -8px;
     align-items: flex-end;
-    justify-content: center;
+    justify-content: flex-end;
   }
 
   .menu-band-group {
-    width: min(100%, calc((var(--app-h) - 56px) * 1.72));
-    aspect-ratio: 1000 / 580;
+    width: min(100%, calc(102dvh * 1.38));
+    aspect-ratio: 1000 / 720;
     max-height: 100%;
   }
 }
@@ -2573,8 +2565,12 @@ body.reduce-flicker .diario-paper.anim-enter {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rec-dot {
+  .rec-dot,
+  .menu-grain-layer::before {
     animation: none;
+  }
+  .menu-grain-layer::before {
+    opacity: 0.14;
   }
   .btn-main,
   .menu-link,
@@ -2586,11 +2582,11 @@ body.reduce-flicker .diario-paper.anim-enter {
   .menu-char-eyes.is-blinking .menu-eye,
   .menu-eye.is-eye-out {
     transform: translate(-50%, -50%) scaleY(1);
-    opacity: 0.96;
+    opacity: var(--eye-base-opacity, 0.96);
   }
   .menu-char-fundador.is-fading {
-    opacity: 0.44;
-    transform: none;
+    opacity: 0.3;
+    transform: rotate(var(--char-rot, 0deg));
   }
   .diario-paper,
   .diario-paper.anim-enter {

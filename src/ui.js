@@ -13,7 +13,12 @@ import {
   SALERITO_CONFIG,
 } from './data.js';
 import { AVISO_CONTENIDO } from './data/aviso.js';
-import { MENU_ANIMATION_CONFIG, MENU_BACKGROUND, MENU_CHARACTERS } from './data/menu.js';
+import {
+  MENU_ANIMATION_CONFIG,
+  MENU_BACKGROUND,
+  MENU_CHARACTERS,
+  MENU_STYLE_CONFIG,
+} from './data/menu.js';
 import { getMenuSilhouetteSvg } from './art/menuSilhouettes.js';
 
 export class UIController {
@@ -179,6 +184,12 @@ export class UIController {
 
   _buildMenuPortrait() {
     const e = this.el;
+    if (e.screenMenu && MENU_STYLE_CONFIG) {
+      e.screenMenu.style.setProperty('--menu-static-opacity', String(MENU_STYLE_CONFIG.staticOverlayOpacity ?? 0.42));
+      e.screenMenu.style.setProperty('--menu-left-vignette', String(MENU_STYLE_CONFIG.leftVignetteOpacity ?? 0.94));
+      e.screenMenu.style.setProperty('--menu-spotlight-tint', MENU_STYLE_CONFIG.spotlightTint || 'rgba(210, 140, 82, 0.09)');
+    }
+
     if (e.menuBgLayer && MENU_BACKGROUND.src) {
       const bgImg = document.createElement('img');
       bgImg.className = 'menu-bg-img';
@@ -193,10 +204,22 @@ export class UIController {
     e.menuBandGroup.innerHTML = '';
     this.menuCharLayers = {};
 
-    MENU_CHARACTERS.forEach((char) => {
+    MENU_CHARACTERS.filter((char) => char.enabled !== false).forEach((char) => {
       const wrap = document.createElement('div');
       wrap.className = `menu-char ${char.layerClass}`;
       wrap.dataset.charId = char.id;
+      if (char.aspectRatio) {
+        wrap.style.aspectRatio = char.aspectRatio;
+      }
+      if (char.layout) {
+        if (char.layout.left !== undefined) wrap.style.left = `${char.layout.left}%`;
+        if (char.layout.bottom !== undefined) wrap.style.bottom = `${char.layout.bottom}%`;
+        if (char.layout.width !== undefined) wrap.style.width = `${char.layout.width}%`;
+        if (char.layout.zIndex !== undefined) wrap.style.zIndex = String(char.layout.zIndex);
+        if (char.layout.rotateDeg) {
+          wrap.style.setProperty('--char-rot', `${char.layout.rotateDeg}deg`);
+        }
+      }
 
       if (char.src) {
         const img = document.createElement('img');
@@ -228,6 +251,7 @@ export class UIController {
           dot.style.aspectRatio = '1 / 1';
           dot.style.setProperty('--eye-color', char.eyeColor);
           dot.style.setProperty('--eye-glow', char.eyeGlow);
+          dot.style.setProperty('--eye-base-opacity', String(eye.opacity ?? 0.96));
           eyesLayer.appendChild(dot);
           eyeNodes.push(dot);
         });
