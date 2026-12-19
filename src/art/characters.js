@@ -770,6 +770,106 @@ export function drawSalerito(ctx, opts = {}) {
   ctx.restore();
 }
 
+/**
+ * 6. EL FUNDADOR — Aparición fantasma del pochoclo original del local (pálido y translúcido,
+ *    ojos vacíos, caja a rayas desvanecida).
+ *    Placeholder (silueta semitransparente).
+ *    TODO: reemplazar por arte final en public/img/characters/fundador.png
+ */
+export function drawElFundador(ctx, opts = {}) {
+  const {
+    x = 0,
+    y = 0,
+    scale = 1,
+    t = 0,
+    jawOpen = 0,
+    tilt = 0,
+    alpha = 0.65,
+    reduceFlicker = false,
+  } = opts;
+
+  const floatY = reduceFlicker ? 0 : Math.sin(t * 1.8) * 5;
+  const shimmer = reduceFlicker ? 1 : 0.88 + 0.12 * Math.sin(t * 7.3);
+
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha * shimmer));
+  ctx.translate(x, y + floatY);
+  ctx.scale(scale, scale);
+  ctx.rotate(tilt);
+
+  // Halo espectral frío crema/blanco
+  drawRadialGlow(ctx, 0, -140, 12, 130, 'rgba(235, 240, 245, 0.24)', 'rgba(180, 210, 230, 0)');
+
+  // Cuerpo de caja de pochoclos clásica, pálida y desvanecida
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-56, -168);
+  ctx.lineTo(56, -168);
+  ctx.lineTo(36, -42);
+  ctx.lineTo(-36, -42);
+  ctx.closePath();
+  const bodyGrad = ctx.createLinearGradient(0, -170, 0, -40);
+  bodyGrad.addColorStop(0, 'rgba(246, 242, 232, 0.82)');
+  bodyGrad.addColorStop(0.7, 'rgba(225, 222, 214, 0.56)');
+  bodyGrad.addColorStop(1, 'rgba(200, 210, 220, 0.12)');
+  ctx.fillStyle = bodyGrad;
+  ctx.fill();
+
+  // Rayas verticales desvanecidas (recuerdo gastado de la caja original)
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = 'rgba(195, 165, 165, 0.3)';
+  for (let i = -3; i <= 3; i += 2) {
+    ctx.beginPath();
+    ctx.moveTo(i * 18 - 8, -174);
+    ctx.lineTo(i * 18 + 8, -174);
+    ctx.lineTo(i * 12 + 5, -38);
+    ctx.lineTo(i * 12 - 5, -38);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = 'rgba(240, 244, 248, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Boca vacía oscura (solo se abre en el susto)
+  ctx.fillStyle = 'rgba(5, 6, 10, 0.88)';
+  roundRect(ctx, -22, -118 - jawOpen * 5, 44, 8 + jawOpen * 26, 6);
+  ctx.fill();
+  ctx.restore();
+
+  // Borde desvanecido superior
+  ctx.fillStyle = 'rgba(244, 240, 228, 0.7)';
+  roundRect(ctx, -62, -180, 124, 14, 7);
+  ctx.fill();
+
+  // Corona pálida de pochoclos fantasmales
+  const puffs = [
+    [-40, -194, 20], [-18, -210, 22], [2, -218, 24], [24, -208, 22], [42, -192, 19],
+    [-26, -186, 17], [26, -186, 17], [0, -198, 20],
+  ];
+  puffs.forEach(([px, py, pr]) => {
+    ctx.fillStyle = 'rgba(246, 243, 234, 0.78)';
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(190, 204, 216, 0.35)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  });
+
+  // Ojos completamente vacíos (cuencas negras huecas sin pupilas)
+  ctx.fillStyle = 'rgba(4, 5, 8, 0.94)';
+  ctx.beginPath();
+  ctx.ellipse(-18, -196, 10, 12, -0.08, 0, Math.PI * 2);
+  ctx.ellipse(18, -196, 10, 12, 0.08, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
 export function drawCharacter(ctx, id, opts) {
   switch (id) {
     case 'pollo':
@@ -782,6 +882,8 @@ export function drawCharacter(ctx, id, opts) {
       return drawElCascaron(ctx, opts);
     case 'salerito':
       return drawSalerito(ctx, opts);
+    case 'fundador':
+      return drawElFundador(ctx, opts);
     default:
       return null;
   }
@@ -810,7 +912,15 @@ export function drawJumpscare(ctx, w, h, whoId, progress, reduceFlicker = false)
   const baseScale = Math.max(w, h) / 260;
   const sc = baseScale * (0.95 + ease * 1.15);
   const headCenterOffset =
-    whoId === 'cheddar' ? 160 : whoId === 'cascaron' ? 215 : whoId === 'salerito' ? 202 : 205;
+    whoId === 'cheddar'
+      ? 160
+      : whoId === 'cascaron'
+      ? 215
+      : whoId === 'salerito'
+      ? 202
+      : whoId === 'fundador'
+      ? 198
+      : 205;
 
   drawCharacter(ctx, whoId, {
     x: w * 0.5 + sx,
@@ -819,6 +929,8 @@ export function drawJumpscare(ctx, w, h, whoId, progress, reduceFlicker = false)
     t: progress * 10,
     jawOpen: 0.95,
     staring: true,
+    alpha: 0.96,
+    reduceFlicker,
     tilt: Math.sin(progress * 52) * (reduceFlicker ? 0.04 : 0.14),
     glowEyes: true,
   });

@@ -20,6 +20,7 @@ class HorrorAudio {
     this.fanNodes = null;
     this.lightBuzzNode = null;
     this.fryerNoiseNode = null;
+    this.fundadorHumNode = null;
     this.musicTimer = null;
     this.musicStep = 0;
 
@@ -183,6 +184,7 @@ class HorrorAudio {
   stopAmbience() {
     this.setLightBuzz(false);
     this.setFryerNoise(0);
+    this.setFundadorHum(0);
     this.stopBlackoutMusic();
     if (!this.fanNodes) return;
     const n = this.fanNodes;
@@ -270,6 +272,130 @@ class HorrorAudio {
       ctx.currentTime,
       0.15
     );
+  }
+
+  /**
+   * Zumbido grave de heladera vieja para "El Fundador" (sube de volumen en los 3 s previos y durante los 5 s).
+   */
+  setFundadorHum(level = 0) {
+    const clamped = Math.max(0, Math.min(1, level));
+    if (clamped <= 0.01) {
+      if (this.fundadorHumNode && this.ctx) {
+        const { o1, o2, o3, gain } = this.fundadorHumNode;
+        this.fundadorHumNode = null;
+        try {
+          gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08);
+          const stopAt = this.ctx.currentTime + 0.25;
+          o1.stop(stopAt);
+          o2.stop(stopAt);
+          o3.stop(stopAt);
+        } catch {}
+      }
+      return;
+    }
+    const ctx = this.unlock();
+    if (!ctx) return;
+    if (!this.fundadorHumNode) {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 230;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.0001;
+      lp.connect(gain);
+      gain.connect(this.sfx);
+
+      const o1 = ctx.createOscillator();
+      o1.type = 'sine';
+      o1.frequency.value = 54;
+      const g1 = ctx.createGain();
+      g1.gain.value = 0.72;
+      o1.connect(g1);
+      g1.connect(lp);
+
+      const o2 = ctx.createOscillator();
+      o2.type = 'triangle';
+      o2.frequency.value = 108.6;
+      const g2 = ctx.createGain();
+      g2.gain.value = 0.42;
+      o2.connect(g2);
+      g2.connect(lp);
+
+      const o3 = ctx.createOscillator();
+      o3.type = 'sawtooth';
+      o3.frequency.value = 161.2;
+      const g3 = ctx.createGain();
+      g3.gain.value = 0.18;
+      o3.connect(g3);
+      g3.connect(lp);
+
+      o1.start();
+      o2.start();
+      o3.start();
+      this.fundadorHumNode = { o1, o2, o3, gain };
+    }
+    this.fundadorHumNode.gain.gain.setTargetAtTime(0.24 * clamped, ctx.currentTime, 0.12);
+  }
+
+  /**
+   * Estática breve y caída de tensión (castigo sin susto fuerte en Noches 2-3 o Modo relajado).
+   */
+  playFundadorStaticBurst() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1400, now);
+    bp.frequency.exponentialRampToValueAtTime(320, now + 0.55);
+    bp.Q.value = 1.1;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.22, now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
+    src.connect(bp);
+    bp.connect(ng);
+    ng.connect(this.sfx);
+    src.start(now);
+    src.stop(now + 0.6);
+
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(135, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.52);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.2, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.56);
+    osc.connect(g);
+    g.connect(this.sfx);
+    osc.start(now);
+    osc.stop(now + 0.58);
+  }
+
+  /**
+   * Desvanecimiento frío suave cuando el jugador logra evitar a El Fundador.
+   */
+  playFundadorVanish() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(920, now);
+    bp.frequency.exponentialRampToValueAtTime(240, now + 0.45);
+    bp.Q.value = 3.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.08, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.sfx);
+    src.start(now);
+    src.stop(now + 0.5);
   }
 
   /**
@@ -1042,7 +1168,7 @@ class HorrorAudio {
     const now = ctx.currentTime;
     const dur = 1.25;
 
-    const pitchMap = { pollo: 1.0, cono: 1.18, cheddar: 0.84, cascaron: 1.32, salerito: 1.24 };
+    const pitchMap = { pollo: 1.0, cono: 1.18, cheddar: 0.84, cascaron: 1.32, salerito: 1.24, fundador: 0.72 };
     const mult = pitchMap[whoId] || 1.0;
 
     // Grito mecánico multicapa original (limitado por DynamicsCompressorNode)

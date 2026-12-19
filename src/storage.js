@@ -88,7 +88,8 @@ export function recordNightComplete(nightNumber, isCustom = false, customLevels 
       customLevels.cono === 20 &&
       customLevels.cheddar === 20 &&
       customLevels.cascaron === 20 &&
-      (customLevels.salerito === undefined || customLevels.salerito === 20);
+      (customLevels.salerito === undefined || customLevels.salerito === 20) &&
+      (customLevels.fundador === undefined || customLevels.fundador === 20);
     return writeSave({
       ...prev,
       beat2020: prev.beat2020 || Boolean(all20),

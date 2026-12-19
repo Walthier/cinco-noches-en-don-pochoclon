@@ -20,6 +20,7 @@ import {
   ROOM_BY_ID,
   SALERITO_CONFIG,
 } from './data.js';
+import { FundadorSystem } from './fundador.js';
 import { FryerSystem, OrderBellSystem } from './mechanics.js';
 import { PhoneCallManager } from './phone.js';
 import { SaleritoSystem } from './salerito.js';
@@ -89,6 +90,7 @@ export class GameEngine {
     this.ai = new AnimatronicAI(NIGHTS[0]);
     this.cameras = new CameraSystem();
     this.salerito = new SaleritoSystem(NIGHTS[0]);
+    this.fundador = new FundadorSystem(NIGHTS[0], false);
     this.orderBell = new OrderBellSystem();
     this.fryer = new FryerSystem();
     this.saleritoHolding = false;
@@ -168,6 +170,7 @@ export class GameEngine {
     this.mode = 'menu';
     this.cameras.reset();
     this.salerito.reset(null);
+    this.fundador.reset(null, false);
     this.orderBell.reset();
     this.fryer.reset();
     this.phone.reset();
@@ -183,6 +186,7 @@ export class GameEngine {
     this.posterHonkAnim = 0;
     audio.setLightBuzz(false);
     audio.setFryerNoise(0);
+    audio.setFundadorHum(0);
     audio.stopBlackoutMusic();
     audio.resetSaleritoMusic();
     audio.startAmbience('menu');
@@ -215,15 +219,16 @@ export class GameEngine {
 
     if (isCustom && customLevels) {
       const salLevel = customLevels.salerito ?? 0;
+      const fundLevel = customLevels.fundador ?? 0;
       const salDrain = customOptions?.saleritoDrain ?? SALERITO_CONFIG.customDrainDefault;
       this.nightConfig = {
         number: 6,
         label: 'Noche personalizada',
-        subtitle: `${customLevels.pollo}/${customLevels.cono}/${customLevels.cheddar}/${customLevels.cascaron}/${salLevel}`,
+        subtitle: `${customLevels.pollo}/${customLevels.cono}/${customLevels.cheddar}/${customLevels.cascaron}/${salLevel}/${fundLevel}`,
         graceSeconds: 6,
         powerMultiplier: 1.04,
         saleritoDrainMult: salDrain,
-        levels: { ...customLevels, salerito: salLevel },
+        levels: { ...customLevels, salerito: salLevel, fundador: fundLevel },
         hourBoost: {},
       };
     } else {
@@ -256,6 +261,7 @@ export class GameEngine {
     this.ai.reset(this.nightConfig);
     this.cameras.reset();
     this.salerito.reset(this.nightConfig);
+    this.fundador.reset(this.nightConfig, isCustom);
     this.orderBell.reset();
     this.fryer.reset();
     this.saleritoHolding = false;
@@ -265,6 +271,7 @@ export class GameEngine {
         : 0;
     audio.resetSaleritoMusic();
     audio.setFryerNoise(0);
+    audio.setFundadorHum(0);
 
     // Llamada telefónica de Beto (en Noches 1 a 5; se puede cortar y volver a escuchar desde la tablet sin gastar energía)
     this.phone.startNightCall(this.nightConfig.number, isCustom);
@@ -351,6 +358,11 @@ export class GameEngine {
 
   toggleTablet(force = null) {
     if (this.mode !== 'playing') return;
+    const desired = force !== null ? Boolean(force) : !this.cameras.targetOpen;
+    if (desired && this.fundador.isTabletLocked) {
+      audio.playCamSwitch(0.11);
+      return;
+    }
     const changed = this.cameras.toggle(force);
     if (!changed) return;
     if (this.cameras.targetOpen) {
@@ -480,6 +492,8 @@ export class GameEngine {
       bell: this.orderBell.getSnapshot(),
       fryer: this.fryer.getSnapshot(),
       isTabletOpen: this.mode === 'playing' && this.cameras.targetOpen,
+      tabletLocked: this.fundador.isTabletLocked,
+      tabletLockRemaining: this.fundador.tabletLockTimer,
     });
   }
 
@@ -522,6 +536,7 @@ export class GameEngine {
     this.hangUpPhone();
     audio.setLightBuzz(false);
     audio.setFryerNoise(0);
+    audio.setFundadorHum(0);
     audio.setAmbienceLevel('blackout');
     audio.playPowerDown();
 
@@ -546,6 +561,7 @@ export class GameEngine {
     this.rightLight = false;
     this.hangUpPhone();
     audio.setFryerNoise(0);
+    audio.setFundadorHum(0);
     audio.playJumpscare(whoId);
     audio.setAmbienceLevel('off');
     this.cb.onTabletChange(false, this.cameras.activeCam, false);
@@ -562,6 +578,7 @@ export class GameEngine {
     this.cameras.openAmt = 0;
     this.hangUpPhone();
     audio.setFryerNoise(0);
+    audio.setFundadorHum(0);
     audio.playSixAM();
     audio.setAmbienceLevel('off');
     this.cb.onTabletChange(false, this.cameras.activeCam, false);
@@ -857,6 +874,47 @@ export class GameEngine {
         });
       }
 
+      // Aparición pasiva "El Fundador" (no suma al límite de puertas)
+      if (this.mode === 'playing') {
+        const fundEvs = this.fundador.update(dt, {
+          elapsed: this.elapsed,
+          hasDoorThreat: Boolean(this.ai.getDoorOccupant('left') || this.ai.getDoorOccupant('right')),
+          tabletOpen: this.cameras.targetOpen,
+          panX: this.panX,
+          blackout: false,
+          relaxedMode: Boolean(this.settings.relaxedMode),
+        });
+        const fundSnap = this.fundador.getSnapshot();
+        audio.setFundadorHum(fundSnap.humIntensity);
+
+        for (const fev of fundEvs) {
+          if (fev.type === 'fundador-telegraph') {
+            this._showCue('Zumbido grave de heladera', 2.4);
+          } else if (fev.type === 'fundador-appear') {
+            this._showCue('Zumbido grave intenso', 2.2);
+          } else if (fev.type === 'fundador-avoided') {
+            audio.playFundadorVanish();
+            this._showCue('Zumbido desvaneciéndose', 1.8);
+          } else if (fev.type === 'fundador-drain') {
+            audio.playFundadorStaticBurst();
+            this.power = Math.max(0, this.power - (fev.powerPenalty || 15));
+            this.cameras.triggerStatic(0.95);
+            if (this.cameras.targetOpen) {
+              this.toggleTablet(false);
+            }
+            this._showCue('Estática y caída de tensión', 2.2);
+            this._pushHud(true);
+            if (this.power <= 0) {
+              this._triggerBlackout();
+              return;
+            }
+          } else if (fev.type === 'jumpscare') {
+            this._triggerJumpscare(fev.id);
+            return;
+          }
+        }
+      }
+
       this._pushHud(false);
       this._pushSaleritoUi();
       this._pushExtrasUi();
@@ -947,6 +1005,7 @@ export class GameEngine {
           knockShake: this.knockShake,
           power: this.power,
           posterHonkAnim: this.posterHonkAnim,
+          fundador: this.fundador.getSnapshot(),
           phoneActive: this.phone.isActive,
         },
         this.frameTick
@@ -1005,6 +1064,7 @@ export class GameEngine {
       if (document.hidden) {
         audio.setLightBuzz(false);
         audio.setFryerNoise(0);
+        audio.setFundadorHum(0);
         audio.stopBlackoutMusic();
         audio.setAmbienceLevel('off');
       } else {

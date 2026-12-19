@@ -18,7 +18,7 @@ export class UIController {
     this.actions = actions;
     this.toastTimer = null;
     this.camButtons = {};
-    this.customLevels = { pollo: 8, cono: 8, cheddar: 6, cascaron: 6, salerito: 6 };
+    this.customLevels = { pollo: 8, cono: 8, cheddar: 6, cascaron: 6, salerito: 6, fundador: 6 };
     this.customSaleritoDrain = SALERITO_CONFIG.customDrainDefault;
     this.customSliders = {};
     this.customDrainCtrl = null;
@@ -765,7 +765,7 @@ export class UIController {
     window.setTimeout(() => puff.remove(), 620);
   }
 
-  updateExtras({ bell, fryer, isTabletOpen = false } = {}) {
+  updateExtras({ bell, fryer, isTabletOpen = false, tabletLocked = false, tabletLockRemaining = 0 } = {}) {
     const e = this.el;
     if (bell && e.btnOrderBell) {
       const filled = '●'.repeat(Math.max(0, bell.usesLeft));
@@ -793,8 +793,16 @@ export class UIController {
       }
     }
 
-    if (e.btnTabletStrip && fryer) {
-      e.btnTabletStrip.classList.toggle('has-fryer-alert', Boolean(fryer.needsReset && !isTabletOpen));
+    if (e.btnTabletStrip) {
+      e.btnTabletStrip.disabled = Boolean(tabletLocked);
+      if (tabletLocked) {
+        e.tabletStripLabel.textContent = `⚠ TABLET BLOQUEADA (${Math.ceil(tabletLockRemaining)}s)`;
+      } else {
+        e.tabletStripLabel.textContent = isTabletOpen ? '▼ BAJAR CÁMARAS ▼' : '▲ CÁMARAS ▲';
+      }
+      if (fryer) {
+        e.btnTabletStrip.classList.toggle('has-fryer-alert', Boolean(fryer.needsReset && !isTabletOpen && !tabletLocked));
+      }
     }
   }
 

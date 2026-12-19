@@ -5,6 +5,7 @@
  */
 
 import { CHEDDAR_CONFIG, CHEDDAR_NAME } from './config/cheddar.js';
+import { FUNDADOR_CONFIG, FUNDADOR_NAME } from './config/fundador.js';
 import { CALLER_NAME, LLAMADAS, PHONE_CONFIG } from './config/llamadas.js';
 import {
   ANTI_STRESS_CONFIG,
@@ -23,6 +24,8 @@ export {
   CHEDDAR_CONFIG,
   CHEDDAR_NAME,
   FRYER_CONFIG,
+  FUNDADOR_CONFIG,
+  FUNDADOR_NAME,
   LLAMADAS,
   NIGHTS_CONFIG,
   ORDER_BELL_CONFIG,
@@ -58,8 +61,8 @@ export const GAME_CONFIG = {
 
 // Mascotas que recorren salas y atacan por puertas
 export const ANIMATRONIC_IDS = ['pollo', 'cono', 'cheddar', 'cascaron'];
-// Todas las mascotas configurables en la Noche personalizada (incluye a Salerito como amenaza pasiva)
-export const ALL_ANIMATRONIC_IDS = ['pollo', 'cono', 'cheddar', 'cascaron', 'salerito'];
+// Todas las amenazas configurables en la Noche personalizada (incluye Salerito y El Fundador como amenazas pasivas)
+export const ALL_ANIMATRONIC_IDS = ['pollo', 'cono', 'cheddar', 'cascaron', 'salerito', 'fundador'];
 
 export const ANIMATRONICS = {
   pollo: {
@@ -197,6 +200,7 @@ export const ANIMATRONICS = {
     minPatience: 3.8,
   },
   salerito: SALERITO_CONFIG,
+  fundador: FUNDADOR_CONFIG,
 };
 
 /**
@@ -205,10 +209,10 @@ export const ANIMATRONICS = {
 export const NIGHTS = NIGHTS_CONFIG;
 
 export const CUSTOM_NIGHT_PRESETS = [
-  { name: 'Equilibrada', levels: { pollo: 8, cono: 8, cheddar: 6, cascaron: 6, salerito: 6 }, saleritoDrain: 1.0 },
-  { name: 'Dobles pasos', levels: { pollo: 16, cono: 16, cheddar: 0, cascaron: 0, salerito: 0 }, saleritoDrain: 1.0 },
-  { name: 'Feria y cocina', levels: { pollo: 4, cono: 4, cheddar: 14, cascaron: 6, salerito: 16 }, saleritoDrain: 1.3 },
-  { name: 'Caos 20/20', levels: { pollo: 20, cono: 20, cheddar: 20, cascaron: 20, salerito: 20 }, saleritoDrain: 1.5 },
+  { name: 'Equilibrada', levels: { pollo: 8, cono: 8, cheddar: 6, cascaron: 6, salerito: 6, fundador: 6 }, saleritoDrain: 1.0 },
+  { name: 'Dobles pasos', levels: { pollo: 16, cono: 16, cheddar: 0, cascaron: 0, salerito: 0, fundador: 0 }, saleritoDrain: 1.0 },
+  { name: 'Feria y fantasma', levels: { pollo: 4, cono: 4, cheddar: 12, cascaron: 6, salerito: 14, fundador: 16 }, saleritoDrain: 1.2 },
+  { name: 'Caos 20/20', levels: { pollo: 20, cono: 20, cheddar: 20, cascaron: 20, salerito: 20, fundador: 20 }, saleritoDrain: 1.5 },
 ];
 
 /**

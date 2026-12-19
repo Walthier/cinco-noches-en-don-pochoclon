@@ -65,7 +65,7 @@ export const NIGHTS_CONFIG = [
     graceSeconds: 14,
     powerMultiplier: 0.88,
     maxDoorThreats: ANTI_STRESS_CONFIG.maxDoorThreatsNight1To2,
-    levels: { pollo: 2, cono: 0, cheddar: 0, cascaron: 0, salerito: 0 },
+    levels: { pollo: 2, cono: 0, cheddar: 0, cascaron: 0, salerito: 0, fundador: 0 },
     hourBoost: {
       3: { pollo: 1 }, // Sube suavemente a 3 (rango 0-3, solo Don Pollo)
     },
@@ -78,7 +78,7 @@ export const NIGHTS_CONFIG = [
     powerMultiplier: 0.94,
     maxDoorThreats: ANTI_STRESS_CONFIG.maxDoorThreatsNight1To2,
     saleritoDrainMult: SALERITO_CONFIG.night2DrainMultiplier,
-    levels: { pollo: 4, cono: 3, cheddar: 0, cascaron: 0, salerito: 3 },
+    levels: { pollo: 4, cono: 3, cheddar: 0, cascaron: 0, salerito: 3, fundador: 6 },
     hourBoost: {
       2: { cono: 1 },
       4: { pollo: 1, cono: 1 }, // Rango 3-5
@@ -92,7 +92,7 @@ export const NIGHTS_CONFIG = [
     powerMultiplier: 0.98,
     maxDoorThreats: ANTI_STRESS_CONFIG.maxDoorThreatsNight3Plus,
     saleritoDrainMult: 0.95,
-    levels: { pollo: 6, cono: 5, cheddar: 5, cascaron: 0, salerito: 5 },
+    levels: { pollo: 6, cono: 5, cheddar: 5, cascaron: 0, salerito: 5, fundador: 8 },
     hourBoost: {
       2: { cheddar: 1 },
       4: { pollo: 1, cono: 1, cheddar: 1, salerito: 1 }, // Rango 5-7
@@ -106,7 +106,7 @@ export const NIGHTS_CONFIG = [
     powerMultiplier: 1.01,
     maxDoorThreats: ANTI_STRESS_CONFIG.maxDoorThreatsNight3Plus,
     saleritoDrainMult: 1.04,
-    levels: { pollo: 8, cono: 8, cheddar: 7, cascaron: 7, salerito: 7 },
+    levels: { pollo: 8, cono: 8, cheddar: 7, cascaron: 7, salerito: 7, fundador: 10 },
     hourBoost: {
       2: { pollo: 1, cono: 1, cascaron: 1 },
       4: { cheddar: 1, cascaron: 2, salerito: 1 }, // Rango 7-10
@@ -120,7 +120,7 @@ export const NIGHTS_CONFIG = [
     powerMultiplier: 1.04,
     maxDoorThreats: ANTI_STRESS_CONFIG.maxDoorThreatsNight3Plus,
     saleritoDrainMult: 1.12,
-    levels: { pollo: 10, cono: 10, cheddar: 9, cascaron: 9, salerito: 10 },
+    levels: { pollo: 10, cono: 10, cheddar: 9, cascaron: 9, salerito: 10, fundador: 12 },
     hourBoost: {
       2: { cheddar: 1, cascaron: 1, salerito: 1 },
       4: { pollo: 2, cono: 2, cheddar: 1, cascaron: 1, salerito: 1 }, // Rango 9-12

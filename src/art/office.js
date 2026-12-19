@@ -252,6 +252,7 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     knockShake = 0,
     power = 100,
     posterHonkAnim = 0,
+    fundador = null,
   } = state;
 
   // Coordenadas lógicas basadas en altura 720
@@ -379,6 +380,22 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     // Luz roja de emergencia pulsando suavemente
     const emergencyPulse = (reduceFlicker ? 0.14 : 0.08 + (0.12 + (power < 25 ? 0.16 : 0)) * (0.5 + 0.5 * Math.sin(t * 2.6))) * officeLit;
     drawRadialGlow(ctx, 0, -280, 10, 520, `rgba(220, 38, 38, ${emergencyPulse.toFixed(3)})`);
+
+    // Aparición "El Fundador": silueta pálida y translúcida sobre pared o cartel central
+    if (fundador && fundador.ghostAlpha > 0.01) {
+      const fx = fundador.location === 'left' ? -205 : fundador.location === 'right' ? 205 : 0;
+      const fy = fundador.location === 'center' ? -36 : 46;
+      const fScale = fundador.location === 'center' ? 0.78 : 0.88;
+      drawCharacter(ctx, 'fundador', {
+        x: fx,
+        y: fy,
+        scale: fScale,
+        t,
+        alpha: fundador.ghostAlpha,
+        reduceFlicker,
+        tilt: fundador.location === 'left' ? 0.05 : fundador.location === 'right' ? -0.05 : 0,
+      });
+    }
   }
 
   // Puerta IZQUIERDA y panel físico pegado a su marco interior
@@ -586,6 +603,16 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     ctx.restore();
 
     ctx.restore();
+  }
+
+  // ==========================
+  // CAPA 3.7: TINTE FRÍO DE "EL FUNDADOR" (sin destellos con Reducir parpadeo)
+  // ==========================
+  if (!blackout && fundador && fundador.chillAlpha > 0.005) {
+    const chill = clamp(fundador.chillAlpha, 0, 0.35);
+    ctx.fillStyle = `rgba(140, 195, 228, ${chill.toFixed(3)})`;
+    ctx.fillRect(0, 0, w, h);
+    drawVignette(ctx, w, h, clamp(chill * 1.9, 0.12, 0.58), '18,42,64');
   }
 
   // ==========================
