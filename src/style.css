@@ -915,6 +915,16 @@ body.reduce-flicker .crt-scanlines {
   animation: saleritoSoftPulse 1.1s ease-in-out infinite;
 }
 
+.replay-call-btn {
+  border-color: rgba(148, 163, 184, 0.55);
+  color: #e2e8f0;
+}
+
+.replay-call-btn:hover:not(:disabled) {
+  border-color: #38bdf8;
+  color: #bae6fd;
+}
+
 body.reduce-flicker .fryer-btn.is-overdue {
   animation: none;
 }

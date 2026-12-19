@@ -5,6 +5,7 @@
  */
 
 import { CHEDDAR_CONFIG, CHEDDAR_NAME } from './config/cheddar.js';
+import { CALLER_NAME, LLAMADAS, PHONE_CONFIG } from './config/llamadas.js';
 import {
   ANTI_STRESS_CONFIG,
   FRYER_CONFIG,
@@ -17,12 +18,15 @@ import { SALERITO_CONFIG, SALERITO_NAME } from './config/salerito.js';
 
 export {
   ANTI_STRESS_CONFIG,
+  CALLER_NAME,
   CAMERA_MAP_VIEWBOX,
   CHEDDAR_CONFIG,
   CHEDDAR_NAME,
   FRYER_CONFIG,
+  LLAMADAS,
   NIGHTS_CONFIG,
   ORDER_BELL_CONFIG,
+  PHONE_CONFIG,
   POSTER_HONK_CONFIG,
   ROOMS,
   ROOM_BY_ID,
@@ -208,44 +212,6 @@ export const CUSTOM_NIGHT_PRESETS = [
 ];
 
 /**
- * Mensajes telefónicos del guardia anterior (Martín) con subtítulos sincronizados.
- * start: segundo desde que atiende la llamada; dur: duración en segundos.
+ * Guiones de las llamadas telefónicas (importados desde src/config/llamadas.js).
  */
-export const PHONE_CALLS = {
-  1: [
-    { start: 0.4, dur: 4.2, text: '¿Hola? ¿Hola? Bienvenido a tu primer turno en Don Pochoclón.' },
-    { start: 4.9, dur: 4.8, text: 'Soy Martín, el guardia anterior. Te dejé esta grabación para que no te agarre de sorpresa.' },
-    { start: 10.0, dur: 5.0, text: 'El local cerró hace años, pero los dueños dejaron las mascotas mecánicas enchufadas.' },
-    { start: 15.3, dur: 4.8, text: 'De noche se mueven por su cuenta. Tu trabajo es simple: aguantá hasta la campana de las 6 AM.' },
-    { start: 20.4, dur: 5.0, text: 'Mirá a los costados girando la cámara. En las paredes tenés los botones de las puertas y las luces.' },
-    { start: 25.7, dur: 5.0, text: 'Abajo levantás la tablet con las nueve cámaras. Ojo: la energía se acaba rápido si dejás todo prendido.' },
-    { start: 31.0, dur: 5.2, text: 'Esta noche estate atento a Don Pollo por el pasillo izquierdo. Si hace falta, tenés la campana de pedidos en la tablet.' },
-    { start: 36.5, dur: 4.5, text: 'Si oís pasos cerca, prendé la luz. Si ves una silueta en el marco, cerrá la puerta. ¡Suerte!' },
-  ],
-  2: [
-    { start: 0.4, dur: 3.8, text: '¿Hola? ¡Bien ahí! Pasaste la primera noche.' },
-    { start: 4.5, dur: 5.0, text: 'Esta noche además de Don Pollo y Cono se activa la pochoclera del mostrador en CAM 07.' },
-    { start: 9.8, dur: 5.2, text: 'Adentro vive Salerito, una marioneta con forma de salero. Girá la manivela en CAM 07 para llenar el balde.' },
-    { start: 15.3, dur: 5.0, text: 'Darle cuerda no gasta energía extra. Si la melodía de feria se corta, corré a CAM 07 antes de que llegue.' },
-    { start: 20.6, dur: 4.0, text: 'Hoy baja despacio para que le agarres la mano. ¡Suerte!' },
-  ],
-  3: [
-    { start: 0.4, dur: 4.0, text: '¿Hola? Che... escuchame bien esta noche.' },
-    { start: 4.7, dur: 5.0, text: 'Se despertó Cheddar en la cocina. Vas a escuchar burbujeo y chisporroteo cada vez más fuerte al acercarse.' },
-    { start: 10.0, dur: 5.2, text: 'Puede venir por cualquiera de las dos puertas. Cuando lo oigas ahí, mantené la luz de ese lado 2 segundos.' },
-    { start: 15.5, dur: 5.0, text: 'Si cerrás la puerta contra Cheddar, la golpea con fuerza y te gasta energía extra. Y no te olvides de CAM 07.' },
-  ],
-  4: [
-    { start: 0.4, dur: 3.8, text: '¿Hola?... *kshhh*... Hoy se complica bastante el turno.' },
-    { start: 4.5, dur: 5.0, text: 'En el depósito de maíz, CAM 04, despertó El Cascarón: solo parece moverse cuando dejás de mirarlo.' },
-    { start: 9.8, dur: 5.0, text: 'Si la freidora pide reinicio en la tablet, tocala rápido para no gastar energía extra ni tapar el audio.' },
-    { start: 15.1, dur: 4.8, text: 'Usá la campana de pedidos con cabeza cuando se te junten amenazas. Aguantá hasta las 6 AM. *kshhh*' },
-  ],
-  5: [
-    { start: 0.4, dur: 4.2, text: '*kshhh*... ¿Seguís ahí? Te felicito por llegar al último turno.' },
-    { start: 4.9, dur: 5.0, text: 'Hoy están todos activos: Don Pollo, Cono, Cheddar, El Cascarón y Salerito en CAM 07.' },
-    { start: 10.2, dur: 5.2, text: 'Combiná la luz para Cheddar, puertas firmes, la campana de pedidos y rondas rápidas por la pochoclera.' },
-    { start: 15.7, dur: 5.0, text: 'Escuchá bien de qué lado vienen los sonidos y reiniciá la freidora cuando avise.' },
-    { start: 21.0, dur: 4.2, text: 'Cuando suene la campana de las 6 AM, salí y no mires atrás. *clic*' },
-  ],
-};
+export const PHONE_CALLS = LLAMADAS;

@@ -16,12 +16,12 @@ import {
   ANTI_STRESS_CONFIG,
   GAME_CONFIG,
   NIGHTS,
-  PHONE_CALLS,
   POSTER_HONK_CONFIG,
   ROOM_BY_ID,
   SALERITO_CONFIG,
 } from './data.js';
 import { FryerSystem, OrderBellSystem } from './mechanics.js';
+import { PhoneCallManager } from './phone.js';
 import { SaleritoSystem } from './salerito.js';
 
 function hitTest(px, py, rect) {
@@ -95,8 +95,16 @@ export class GameEngine {
     this.saleritoTutorialSeen = false;
     this.saleritoTutorialTimer = 0;
 
-    // Llamada telefónica
-    this.phone = { phase: 'idle', timer: 0, lines: [], lineIndex: -1, voiceTick: 0 };
+    // Llamada telefónica de Beto (Web Speech API / archivo .mp3 u .ogg / fallback solo subtítulos)
+    this.phone = new PhoneCallManager({
+      onRing: () => {
+        audio.playPhoneRing();
+        this._showCue('Timbre de teléfono', 2.0);
+      },
+      onPickupClick: () => audio.playPhonePickup(),
+      onStateChange: (st) => this.cb.onPhoneState(st.visible, st.ringing, st.hasCall),
+      onSubtitle: (text) => this.cb.onSubtitle(text),
+    });
 
     // Secuencias especiales
     this.introEndsAt = 0;
@@ -118,6 +126,7 @@ export class GameEngine {
   applySettings(settings) {
     this.settings = { ...this.settings, ...settings };
     audio.applySettings(this.settings);
+    this.phone.applySettings(this.settings);
     if (!this.settings.callSubtitles) {
       this.cb.onSubtitle('');
     }
@@ -161,6 +170,7 @@ export class GameEngine {
     this.salerito.reset(null);
     this.orderBell.reset();
     this.fryer.reset();
+    this.phone.reset();
     this.saleritoHolding = false;
     this.saleritoTutorialTimer = 0;
     this.leftLight = false;
@@ -256,15 +266,8 @@ export class GameEngine {
     audio.resetSaleritoMusic();
     audio.setFryerNoise(0);
 
-    // Llamada telefónica (en Noches 1 a 5)
-    const lines = !isCustom ? PHONE_CALLS[this.nightConfig.number] || [] : [];
-    this.phone = {
-      phase: lines.length > 0 ? 'waiting' : 'done',
-      timer: 0,
-      lines,
-      lineIndex: -1,
-      voiceTick: 0,
-    };
+    // Llamada telefónica de Beto (en Noches 1 a 5; se puede cortar y volver a escuchar desde la tablet sin gastar energía)
+    this.phone.startNightCall(this.nightConfig.number, isCustom);
 
     this.cueCaption = { text: '', timer: 0 };
     this.blackoutTimer = 0;
@@ -279,7 +282,7 @@ export class GameEngine {
 
     this.cb.onSubtitle('');
     this.cb.onAudioCue('');
-    this.cb.onPhoneState(false, false);
+    this.cb.onPhoneState(false, false, this.phone.hasCallForNight);
     this.cb.onTabletChange(false, this.cameras.activeCam, false);
     this.cb.onModeChange('intro', {
       label: this.nightConfig.label,
@@ -481,12 +484,13 @@ export class GameEngine {
   }
 
   hangUpPhone() {
-    if (this.phone.phase === 'ringing' || this.phone.phase === 'talking' || this.phone.phase === 'waiting') {
-      this.phone.phase = 'done';
-      audio.playPhonePickup();
-      this.cb.onPhoneState(false, false);
-      this.cb.onSubtitle('');
-    }
+    this.phone.hangUp(true);
+  }
+
+  replayCall() {
+    if (this.mode !== 'playing' || !this.phone.hasCallForNight) return;
+    audio.unlock();
+    this.phone.replayCall();
   }
 
   setEdgeTurn(dir) {
@@ -571,52 +575,7 @@ export class GameEngine {
   }
 
   _updatePhone(dt) {
-    const p = this.phone;
-    if (p.phase === 'idle' || p.phase === 'done') return;
-    p.timer += dt;
-
-    if (p.phase === 'waiting' && p.timer >= 2.2) {
-      p.phase = 'ringing';
-      p.timer = 0;
-      audio.playPhoneRing();
-      this.cb.onPhoneState(true, true);
-      this._showCue('Timbre de teléfono', 2.0);
-    } else if (p.phase === 'ringing' && p.timer >= 2.1) {
-      p.phase = 'talking';
-      p.timer = 0;
-      p.lineIndex = -1;
-      audio.playPhonePickup();
-      this.cb.onPhoneState(true, false);
-    } else if (p.phase === 'talking') {
-      let activeLine = null;
-      let activeIdx = -1;
-      let lastEnd = 0;
-      for (let i = 0; i < p.lines.length; i++) {
-        const l = p.lines[i];
-        lastEnd = Math.max(lastEnd, l.start + l.dur);
-        if (p.timer >= l.start && p.timer <= l.start + l.dur) {
-          activeLine = l;
-          activeIdx = i;
-          break;
-        }
-      }
-      if (activeIdx !== p.lineIndex) {
-        p.lineIndex = activeIdx;
-        if (this.settings.callSubtitles) {
-          this.cb.onSubtitle(activeLine ? `Martín: "${activeLine.text}"` : '');
-        }
-      }
-      if (activeLine) {
-        p.voiceTick -= dt;
-        if (p.voiceTick <= 0) {
-          p.voiceTick = 0.13 + Math.random() * 0.08;
-          audio.playVoiceSyllable(this.nightConfig.number >= 4 ? 148 : 168);
-        }
-      }
-      if (p.timer > lastEnd + 0.6) {
-        this.hangUpPhone();
-      }
-    }
+    this.phone.update(dt);
   }
 
   _updatePan(dt) {
@@ -988,7 +947,7 @@ export class GameEngine {
           knockShake: this.knockShake,
           power: this.power,
           posterHonkAnim: this.posterHonkAnim,
-          phoneActive: this.phone.phase === 'ringing' || this.phone.phase === 'talking',
+          phoneActive: this.phone.isActive,
         },
         this.frameTick
       );
@@ -1042,6 +1001,7 @@ export class GameEngine {
 
     document.addEventListener('visibilitychange', () => {
       this.pausedByHidden = document.hidden;
+      this.phone.setPaused(document.hidden);
       if (document.hidden) {
         audio.setLightBuzz(false);
         audio.setFryerNoise(0);

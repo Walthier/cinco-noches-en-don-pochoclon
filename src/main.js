@@ -97,6 +97,7 @@ const ui = new UIController({
   onSkipSaleritoTutorial: () => engine.skipSaleritoTutorial(),
   onRingOrderBell: () => engine.ringOrderBell(),
   onResetFryer: () => engine.resetFryer(),
+  onReplayCall: () => engine.replayCall(),
   onEdgeTurn: (dir) => engine.setEdgeTurn(dir),
   onHangup: () => engine.hangUpPhone(),
   onRetry: () => {
@@ -126,7 +127,7 @@ const engine = new GameEngine(canvas, {
   },
   onHudUpdate: (hud) => ui.updateHud(hud),
   onTabletChange: (isOpen, activeCam, cam3Down) => ui.updateTablet(isOpen, activeCam, cam3Down),
-  onPhoneState: (visible, ringing) => ui.setPhoneState(visible, ringing),
+  onPhoneState: (visible, ringing, hasCall) => ui.setPhoneState(visible, ringing, hasCall),
   onSubtitle: (text) => ui.setSubtitle(text),
   onAudioCue: (text) => ui.setAudioCue(text),
   onSaleritoUpdate: (snap, meta) => ui.updateSalerito(snap, meta),
