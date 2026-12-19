@@ -506,210 +506,632 @@ body.reduce-flicker .intake-stamp {
 }
 
 /* ==========================================================================
-   MENÚ PRINCIPAL (adaptable al alto con dvh y scroll seguro en móviles/horizontal)
+   MENÚ PRINCIPAL — PORTADA GRUPAL EN CAPAS + RESPONSIVE (PC / CELULAR)
    ========================================================================== */
 .screen-menu {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: clamp(0.45rem, 1.8dvh, 1.15rem);
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  background: linear-gradient(90deg, rgba(4, 3, 7, 0.92) 0%, rgba(4, 3, 7, 0.65) 48%, rgba(4, 3, 7, 0.18) 100%);
+  overflow: hidden;
+  background: #050407;
+  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
+/* Capa 0: fondo del pasillo/salón oscuro de la pollería (placeholder CSS / TODO public/img/menu/fondo.webp) */
+.menu-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #060409;
+  background-image:
+    /* Viñeta fuerte envolvente y zona oscura de lectura a la izquierda */
+    linear-gradient(90deg, rgba(4, 3, 7, 0.94) 0%, rgba(4, 3, 7, 0.78) 28%, rgba(4, 3, 7, 0.28) 54%, rgba(4, 3, 7, 0.62) 100%),
+    radial-gradient(ellipse 68% 66% at 64% 48%, rgba(44, 18, 22, 0.42) 0%, rgba(16, 10, 18, 0.68) 48%, rgba(4, 3, 7, 0.96) 86%),
+    /* Luz fría sutil de techo de pasillo sobre el grupo */
+    radial-gradient(ellipse 46% 32% at 63% 14%, rgba(232, 220, 192, 0.08) 0%, transparent 72%),
+    /* Sombra del piso en la base */
+    linear-gradient(to top, rgba(3, 2, 5, 0.96) 0%, rgba(3, 2, 5, 0.55) 14%, transparent 34%),
+    /* Rayas verticales muy tenues rojas y crema (empapelado viejo de pollería) */
+    repeating-linear-gradient(
+      90deg,
+      rgba(153, 27, 27, 0.09) 0px,
+      rgba(153, 27, 27, 0.09) 24px,
+      rgba(232, 220, 192, 0.032) 24px,
+      rgba(232, 220, 192, 0.032) 48px,
+      rgba(8, 6, 12, 0.16) 48px,
+      rgba(8, 6, 12, 0.16) 72px
+    );
+}
+
+.menu-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% center;
+  opacity: 0.42;
+}
+
+/* Capa de grano de estática muy leve y viñeta (sin destellos fuertes) */
+.menu-grain-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 92% 86% at 56% 48%, transparent 46%, rgba(2, 1, 5, 0.78) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)' opacity='0.065'/%3E%3C/svg%3E");
+  opacity: 0.88;
+}
+
+body.reduce-flicker .menu-grain-layer {
+  opacity: 0.48;
+}
+
+/* Barra superior derecha: Audio y Pantalla completa */
 .menu-top-bar {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 8;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  flex-shrink: 0;
-}
-
-.menu-badge {
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  letter-spacing: 1.2px;
-  color: #cbd5e1;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid var(--border);
-  padding: 0.3rem 0.65rem;
-  border-radius: 6px;
+  justify-content: flex-end;
+  pointer-events: auto;
 }
 
 .menu-top-tools {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
-.menu-content {
-  max-width: 520px;
+/* Contenedor principal de escritorio / horizontal grande */
+.menu-shell {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  flex-shrink: 0;
-  margin-top: auto;
-  margin-bottom: auto;
-  padding: clamp(0.35rem, 1.4dvh, 1rem) 0 clamp(0.6rem, 2dvh, 1.2rem) 1vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.menu-header {
+  position: relative;
+  z-index: 6;
+  max-width: clamp(270px, 31vw, 520px);
+  padding: clamp(0.2rem, 1.2dvh, 0.9rem) 0 0 clamp(0.2rem, 1.4vw, 1.4rem);
+  pointer-events: auto;
 }
 
 .menu-kicker {
-  margin: 0 0 clamp(0.2rem, 0.8dvh, 0.4rem);
+  margin: 0 0 clamp(0.2rem, 0.8dvh, 0.45rem);
   font-family: var(--mono);
-  font-size: clamp(0.68rem, 1.8dvh, 0.78rem);
+  font-size: clamp(0.76rem, 1.55dvh, 0.92rem);
   letter-spacing: 3px;
-  color: #ef4444;
+  color: #f87171;
   font-weight: 700;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
 }
 
 .menu-title {
   margin: 0;
-  font-size: clamp(1.55rem, min(6vw, 7.2dvh), 3.6rem);
+  font-size: clamp(1.65rem, min(4.2vw, 6.4dvh), 3.65rem);
   font-weight: 900;
   line-height: 1.04;
-  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.95);
+  color: #f8fafc;
+  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.98);
 }
 
 .menu-title span {
-  color: var(--amber);
-}
-
-.menu-stars {
-  min-height: 20px;
-  margin: clamp(0.25rem, 1dvh, 0.65rem) 0 clamp(0.45rem, 1.9dvh, 1.35rem);
-  font-size: clamp(0.95rem, 2.4dvh, 1.15rem);
-  letter-spacing: 4px;
   color: #fbbf24;
 }
 
+.menu-stars {
+  min-height: 18px;
+  margin: clamp(0.25rem, 1dvh, 0.65rem) 0 0;
+  font-size: clamp(0.95rem, 2.2dvh, 1.25rem);
+  letter-spacing: 4px;
+  color: #fbbf24;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+}
+
+/* Escenario de la portada grupal en capas (escritorio: centro y derecha, sin tapar caras ni ojos) */
+.menu-band-stage {
+  position: absolute;
+  left: clamp(300px, 30vw, 500px);
+  right: clamp(6px, 2vw, 44px);
+  top: clamp(36px, 6dvh, 72px);
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.menu-band-group {
+  position: relative;
+  width: min(100%, calc(86dvh * 1.72));
+  aspect-ratio: 1000 / 580;
+  max-height: 100%;
+  flex-shrink: 0;
+}
+
+/* Capas individuales de cada personaje */
+.menu-char {
+  position: absolute;
+  bottom: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.menu-char-media,
+.menu-char-svg,
+.menu-char-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.menu-char-img {
+  object-fit: contain;
+  object-position: bottom center;
+}
+
+/* El Fundador: silueta pálida y translúcida detrás del grupo */
+.menu-char-fundador {
+  left: 38.2%;
+  width: 23.6%;
+  bottom: 31%;
+  aspect-ratio: 220 / 340;
+  z-index: 2;
+  opacity: 0.44;
+  transition: opacity 1.1s ease, transform 1.1s ease;
+}
+
+.menu-char-fundador.is-fading {
+  opacity: 0.04;
+  transform: translateY(-7px) scale(0.985);
+}
+
+/* Salerito (extremo izquierdo del grupo) */
+.menu-char-salerito {
+  left: 2%;
+  width: 19.5%;
+  bottom: 4%;
+  aspect-ratio: 180 / 340;
+  z-index: 3;
+}
+
+/* Pollo "DP" (centro-izquierda) */
+.menu-char-pollo {
+  left: 19%;
+  width: 23.5%;
+  bottom: 1%;
+  aspect-ratio: 220 / 360;
+  z-index: 4;
+}
+
+/* Pochoclo (centro, el más destacado) */
+.menu-char-pochoclo {
+  left: 36.2%;
+  width: 27.6%;
+  bottom: -1%;
+  aspect-ratio: 260 / 390;
+  z-index: 6;
+}
+
+/* Cheddar (derecha) */
+.menu-char-cheddar {
+  left: 64.5%;
+  width: 26.5%;
+  bottom: 0%;
+  aspect-ratio: 230 / 350;
+  z-index: 5;
+}
+
+/* Capa separada de ojos brillantes (animación SOLO con transform y opacity) */
+.menu-char-eyes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.menu-eye {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--eye-color, #fff);
+  box-shadow:
+    0 0 6px var(--eye-color, #fff),
+    0 0 14px var(--eye-glow, rgba(255, 255, 255, 0.85)),
+    0 0 24px var(--eye-glow, rgba(255, 255, 255, 0.55));
+  transform: translate(-50%, -50%) scaleY(1);
+  opacity: 0.96;
+  transition: transform 200ms ease-in-out, opacity 200ms ease-in-out;
+  will-change: transform, opacity;
+}
+
+/* Parpadeo suave de un personaje a la vez */
+.menu-char-eyes.is-blinking .menu-eye {
+  transform: translate(-50%, -50%) scaleY(0.08);
+  opacity: 0.12;
+}
+
+/* Detalle sutil aleatorio (un solo ojo se apaga un instante) */
+.menu-eye.is-eye-out {
+  transform: translate(-50%, -50%) scale(0.72);
+  opacity: 0.04;
+  transition: opacity 280ms ease, transform 280ms ease;
+}
+
+/* Con "Reducir el parpadeo": ojos fijos con brillo constante y sin eventos de desvanecimiento */
+body.reduce-flicker .menu-eye,
+body.reduce-flicker .menu-char-eyes.is-blinking .menu-eye,
+body.reduce-flicker .menu-eye.is-eye-out {
+  transform: translate(-50%, -50%) scaleY(1);
+  opacity: 0.96;
+  transition: none;
+}
+
+body.reduce-flicker .menu-char-fundador,
+body.reduce-flicker .menu-char-fundador.is-fading {
+  opacity: 0.44;
+  transform: none;
+  transition: none;
+}
+
+/* Navegación abajo a la izquierda en una sola columna */
 .menu-nav {
+  position: relative;
+  z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(0.15rem, 0.6dvh, 0.35rem);
+  gap: clamp(0.18rem, 0.85dvh, 0.45rem);
+  max-width: clamp(275px, 29vw, 430px);
+  padding: 0 0 clamp(0.45rem, 2.6dvh, 2rem) clamp(0.2rem, 1.4vw, 1.4rem);
+  pointer-events: auto;
 }
 
 .menu-link {
   display: inline-flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-height: 44px;
   background: none;
   border: none;
-  padding: clamp(0.28rem, 0.9dvh, 0.5rem) 0.35rem;
+  border-radius: 6px;
+  padding: clamp(0.32rem, 0.9dvh, 0.55rem) 0.45rem;
   font-family: var(--mono);
-  font-size: clamp(0.95rem, min(3vw, 3.8dvh), 1.38rem);
+  font-size: clamp(1rem, min(2.2vw, 3.1dvh), 1.42rem);
   font-weight: 700;
-  color: #e2e8f0;
+  color: #f1f5f9;
   text-align: left;
-  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.98);
   transition: transform 0.14s ease, color 0.14s ease;
 }
 
-.menu-link small {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.menu-arrow {
-  color: var(--amber);
+.menu-cursor {
+  display: inline-block;
+  width: 1.1ch;
+  flex-shrink: 0;
+  color: #fbbf24;
+  font-weight: 900;
+  line-height: 1.2;
   opacity: 0;
-  transition: opacity 0.14s ease;
+  transform: translateX(-4px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
 }
 
+.menu-link-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+}
+
+.menu-link-label {
+  line-height: 1.2;
+}
+
+.menu-sub {
+  display: block;
+  font-family: var(--sans);
+  font-size: clamp(0.82rem, 1.55dvh, 0.94rem);
+  font-weight: 500;
+  line-height: 1.3;
+  color: #cbd5e1;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.98);
+}
+
+.menu-sub:empty {
+  display: none;
+}
+
+.menu-link.is-selected:not(:disabled),
 .menu-link:hover:not(:disabled),
 .menu-link:focus-visible {
-  color: var(--amber);
+  color: #fbbf24;
   transform: translateX(6px);
 }
 
-.menu-link:hover:not(:disabled) .menu-arrow,
-.menu-link:focus-visible .menu-arrow {
+.menu-link.is-selected:not(:disabled) .menu-cursor,
+.menu-link:hover:not(:disabled) .menu-cursor,
+.menu-link:focus-visible .menu-cursor {
   opacity: 1;
+  transform: translateX(0);
 }
 
-.menu-credits {
-  margin-top: clamp(0.65rem, 2.4dvh, 1.65rem);
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+/* Botón bloqueado con contraste accesible >= 4.5:1 (sin opacidad baja) */
+.menu-link:disabled {
+  opacity: 1;
+  color: #a3b1c6;
+  cursor: not-allowed;
 }
 
-@media (max-height: 680px) {
-  .menu-badge {
-    font-size: 0.66rem;
-    padding: 0.22rem 0.5rem;
-  }
-  .tool-btn {
-    min-height: 32px;
-    padding: 0.28rem 0.6rem;
-    font-size: 0.7rem;
-  }
-  .menu-stars {
-    min-height: 14px;
-  }
+.menu-link:disabled .menu-sub {
+  color: #b8c5d6;
 }
 
-@media (max-height: 500px) {
+/* --------------------------------------------------------------------------
+   CELULAR VERTICAL (360x640, 390x844, 412x915):
+   Título arriba, grupo en la mitad superior (Pochoclo al centro) y menú debajo
+   en una sola columna con botones táctiles >= 44 px y texto >= 16 px.
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) and (orientation: portrait) {
   .screen-menu {
-    padding-top: max(10px, env(safe-area-inset-top));
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    gap: clamp(0.25rem, 1dvh, 0.65rem);
+    padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+
+  .menu-bg-layer {
+    position: fixed;
+    background-image:
+      linear-gradient(to bottom, rgba(4, 3, 7, 0.86) 0%, rgba(4, 3, 7, 0.24) 36%, rgba(4, 3, 7, 0.84) 58%, rgba(4, 3, 7, 0.97) 100%),
+      radial-gradient(ellipse 84% 48% at 50% 34%, rgba(54, 20, 24, 0.48) 0%, rgba(12, 8, 16, 0.72) 56%, rgba(4, 3, 7, 0.98) 92%),
+      repeating-linear-gradient(
+        90deg,
+        rgba(153, 27, 27, 0.09) 0px,
+        rgba(153, 27, 27, 0.09) 20px,
+        rgba(232, 220, 192, 0.032) 20px,
+        rgba(232, 220, 192, 0.032) 40px,
+        rgba(8, 6, 12, 0.16) 40px,
+        rgba(8, 6, 12, 0.16) 60px
+      );
+  }
+
+  .menu-grain-layer {
+    position: fixed;
+  }
+
+  .menu-top-bar {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  .menu-shell {
+    flex: 1 0 auto;
+    justify-content: flex-start;
+    gap: clamp(0.3rem, 1.2dvh, 0.75rem);
+    pointer-events: auto;
+  }
+
+  .menu-header {
+    max-width: 100%;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .menu-kicker {
+    font-size: 0.78rem;
+    letter-spacing: 2.2px;
+    margin-bottom: 0.2rem;
+  }
+
+  .menu-title {
+    font-size: clamp(1.55rem, 6.8vw, 2.25rem);
+  }
+
+  .menu-stars {
+    min-height: 0;
+    margin-top: 0.25rem;
+  }
+
+  .menu-stars:empty {
+    display: none;
+  }
+
+  .menu-band-stage {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: 100%;
+    height: clamp(190px, 34dvh, 325px);
+    flex-shrink: 0;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  }
+
+  /* Recorte con criterio: Pochoclo al centro y toda la banda encuadrada */
+  .menu-band-group {
+    width: 112%;
+    max-width: 560px;
+    aspect-ratio: 1000 / 580;
+    max-height: 100%;
+    transform: translateX(0);
+  }
+
+  .menu-nav {
+    width: 100%;
+    max-width: 100%;
+    padding: 0.15rem 0 0.4rem;
     gap: 0.35rem;
   }
-  .menu-content {
-    max-width: 100%;
-    margin-top: 0;
-    margin-bottom: 0;
-    padding: 0.15rem 0 0.5rem 0.5vw;
-  }
-  .menu-title {
-    font-size: clamp(1.3rem, 6.4dvh, 2rem);
-  }
-  .menu-stars {
-    min-height: 8px;
-    margin: 0.15rem 0 0.35rem;
-  }
-  .menu-nav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, max-content));
-    column-gap: 1.5rem;
-    row-gap: 0.1rem;
-  }
+
   .menu-link {
-    font-size: clamp(0.88rem, 4.2dvh, 1.08rem);
-    padding: 0.24rem 0.25rem;
+    width: 100%;
+    min-height: 46px;
+    padding: 0.5rem 0.55rem;
+    font-size: 1.08rem;
+    background: rgba(10, 8, 15, 0.62);
+    border: 1px solid rgba(148, 163, 184, 0.2);
   }
-  .menu-credits {
-    margin-top: 0.45rem;
+
+  .menu-link.is-selected:not(:disabled),
+  .menu-link:focus-visible {
+    border-color: rgba(251, 191, 36, 0.65);
+    background: rgba(24, 16, 18, 0.82);
+    transform: none;
+  }
+
+  .menu-link-label {
+    font-size: 17px;
+  }
+
+  .menu-sub {
+    font-size: 16px;
   }
 }
 
-.menu-credits-links {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  color: #94a3b8;
-}
+/* --------------------------------------------------------------------------
+   CELULAR HORIZONTAL (640x360, 844x390, 915x412):
+   Menú a la izquierda (con scroll vertical si falta altura), grupo a la derecha,
+   nada cortado, botones táctiles >= 44 px y texto >= 16 px.
+   -------------------------------------------------------------------------- */
+@media (max-height: 540px) and (orientation: landscape) {
+  .screen-menu {
+    overflow: hidden;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
 
-.menu-credits-links a {
-  color: #cbd5e1;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+  .menu-top-bar {
+    top: max(8px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+  }
 
-.menu-credits-links a:hover,
-.menu-credits-links a:focus-visible {
-  color: var(--amber);
-}
+  .menu-top-tools .tool-btn {
+    min-height: 36px;
+    padding: 0.28rem 0.58rem;
+    font-size: 0.72rem;
+  }
 
-.menu-footnote {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  color: #64748b;
+  .menu-shell {
+    display: grid;
+    grid-template-columns: minmax(238px, 42vw) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0.35rem;
+    height: 100%;
+    pointer-events: auto;
+  }
+
+  .menu-header {
+    grid-column: 1;
+    grid-row: 1;
+    max-width: 100%;
+    padding: 0.1rem 0 0;
+  }
+
+  .menu-kicker {
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    margin-bottom: 0.12rem;
+  }
+
+  .menu-title {
+    font-size: clamp(1.18rem, 5.4dvh, 1.65rem);
+    line-height: 1.05;
+  }
+
+  .menu-stars {
+    min-height: 0;
+    margin: 0.15rem 0 0;
+    font-size: 0.85rem;
+  }
+
+  .menu-stars:empty {
+    display: none;
+  }
+
+  .menu-nav {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    max-width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    padding: 0.1rem 0.25rem 0.35rem 0;
+    gap: 0.28rem;
+  }
+
+  .menu-link {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.38rem 0.45rem;
+    font-size: 16px;
+    background: rgba(10, 8, 15, 0.58);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+
+  .menu-link.is-selected:not(:disabled),
+  .menu-link:focus-visible {
+    border-color: rgba(251, 191, 36, 0.65);
+    background: rgba(24, 16, 18, 0.82);
+    transform: none;
+  }
+
+  .menu-link-label {
+    font-size: 16px;
+  }
+
+  .menu-sub {
+    font-size: 16px;
+  }
+
+  .menu-band-stage {
+    position: relative;
+    grid-column: 2;
+    grid-row: 1 / 3;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: 100%;
+    height: 100%;
+    padding-top: 42px;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .menu-band-group {
+    width: min(100%, calc((var(--app-h) - 56px) * 1.72));
+    aspect-ratio: 1000 / 580;
+    max-height: 100%;
+  }
 }
 
 /* Modales */
@@ -2155,8 +2577,20 @@ body.reduce-flicker .diario-paper.anim-enter {
     animation: none;
   }
   .btn-main,
-  .menu-link {
+  .menu-link,
+  .menu-cursor,
+  .menu-eye,
+  .menu-char-fundador {
     transition: none;
+  }
+  .menu-char-eyes.is-blinking .menu-eye,
+  .menu-eye.is-eye-out {
+    transform: translate(-50%, -50%) scaleY(1);
+    opacity: 0.96;
+  }
+  .menu-char-fundador.is-fading {
+    opacity: 0.44;
+    transform: none;
   }
   .diario-paper,
   .diario-paper.anim-enter {

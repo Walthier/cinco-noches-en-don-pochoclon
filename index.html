@@ -75,46 +75,66 @@
     </section>
 
     <!-- =================================================================
-         2. MENÚ PRINCIPAL A PANTALLA COMPLETA (FONDO ANIMADO)
+         2. MENÚ PRINCIPAL A PANTALLA COMPLETA (PORTADA GRUPAL EN CAPAS)
          ================================================================= -->
     <section id="screen-menu" class="screen screen-menu" aria-labelledby="menu-title" hidden>
+      <!-- Capa de fondo: pasillo oscuro de pollería (placeholder CSS / TODO public/img/menu/fondo.webp) -->
+      <div id="menu-bg-layer" class="menu-bg-layer" aria-hidden="true"></div>
+
+      <!-- Grano de estática muy leve y viñeta (sin destellos fuertes) -->
+      <div id="menu-grain-layer" class="menu-grain-layer" aria-hidden="true"></div>
+
+      <!-- Barra superior derecha: Audio y Pantalla completa -->
       <div class="menu-top-bar">
-        <span class="menu-badge">TURNO NOCTURNO · 12 AM – 6 AM</span>
         <div class="menu-top-tools">
           <button type="button" class="tool-btn" id="btn-menu-mute" aria-pressed="false" aria-label="Silenciar audio">🔊 Audio</button>
           <button type="button" class="tool-btn" id="btn-menu-fullscreen" aria-label="Pantalla completa">⛶ Pantalla completa</button>
         </div>
       </div>
 
-      <div class="menu-content">
-        <p class="menu-kicker">POLLERÍA ABANDONADA</p>
-        <h1 id="menu-title" class="menu-title">
-          Cinco noches en<br><span>Don Pochoclón</span>
-        </h1>
-        <div id="menu-stars" class="menu-stars" aria-label="Progreso completado"></div>
+      <!-- Estructura principal: título arriba-izq, portada grupal centro/der (o mitad superior en celular vertical), menú abajo-izq -->
+      <div class="menu-shell">
+        <header class="menu-header">
+          <p class="menu-kicker">POLLERÍA ABANDONADA</p>
+          <h1 id="menu-title" class="menu-title">
+            Cinco noches en<br><span>Don Pochoclón</span>
+          </h1>
+          <div id="menu-stars" class="menu-stars" aria-label="Progreso completado"></div>
+        </header>
 
-        <nav class="menu-nav" aria-label="Menú principal">
-          <button type="button" class="menu-link" id="btn-new-game">
-            <span class="menu-arrow" aria-hidden="true">›</span> Nueva noche
+        <!-- Portada grupal en capas independientes (se rellena desde src/data/menu.js) -->
+        <div id="menu-band-stage" class="menu-band-stage" aria-hidden="true">
+          <div id="menu-band-group" class="menu-band-group"></div>
+        </div>
+
+        <nav id="menu-nav" class="menu-nav" aria-label="Menú principal">
+          <button type="button" class="menu-link is-selected" id="btn-new-game" data-menu-idx="0">
+            <span class="menu-cursor" aria-hidden="true">&gt;</span>
+            <span class="menu-link-body">
+              <span class="menu-link-label">Nueva noche</span>
+            </span>
           </button>
-          <button type="button" class="menu-link" id="btn-continue">
-            <span class="menu-arrow" aria-hidden="true">›</span> Continuar <small id="continue-label"></small>
+          <button type="button" class="menu-link" id="btn-continue" data-menu-idx="1">
+            <span class="menu-cursor" aria-hidden="true">&gt;</span>
+            <span class="menu-link-body">
+              <span class="menu-link-label">Continuar</span>
+              <small id="continue-label" class="menu-sub"></small>
+            </span>
           </button>
-          <button type="button" class="menu-link" id="btn-custom-night">
-            <span class="menu-arrow" aria-hidden="true">›</span> Noche personalizada <small id="custom-lock-label"></small>
+          <button type="button" class="menu-link" id="btn-custom-night" data-menu-idx="2">
+            <span class="menu-cursor" aria-hidden="true">&gt;</span>
+            <span class="menu-link-body">
+              <span class="menu-link-label">Noche personalizada</span>
+              <small id="custom-lock-label" class="menu-sub"></small>
+            </span>
           </button>
-          <button type="button" class="menu-link" id="btn-open-settings">
-            <span class="menu-arrow" aria-hidden="true">›</span> Ajustes
+          <button type="button" class="menu-link" id="btn-open-settings" data-menu-idx="3">
+            <span class="menu-cursor" aria-hidden="true">&gt;</span>
+            <span class="menu-link-body">
+              <span class="menu-link-label">Ajustes</span>
+            </span>
           </button>
         </nav>
-
-        <footer class="menu-credits">
-          <p class="menu-credits-links">
-            Hecho por <a href="https://walthier.github.io/Curriculum/" target="_blank" rel="noopener noreferrer">Kevin Martínez</a>
-            · <a href="https://walthier.github.io/sala-de-juegos" target="_blank" rel="noopener noreferrer">Sala de Juegos</a>
-          </p>
-          <p class="menu-footnote">Juego original inspirado en el género de terror de supervivencia</p>
-        </footer>
       </div>
     </section>
 

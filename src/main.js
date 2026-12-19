@@ -52,6 +52,7 @@ async function toggleFullscreen(ui) {
 
 const ui = new UIController({
   onUiClick: () => audio.playUiClick(),
+  onMenuTick: () => audio.playMenuTick(),
   onAcceptWarning: () => {
     audio.unlock();
     audio.playUiClick();
@@ -237,6 +238,18 @@ ui.syncSave(save);
 ui.setReducedMotionNotice(systemReducedMotion);
 engine.setSaleritoTutorialSeen(save.saleritoTutorialSeen);
 engine.applySettings(settings);
+
+// Desbloqueo silencioso de audio en el primer gesto (útil cuando el aviso inicial se saltea en visitas posteriores)
+const resumeMenuAudioOnGesture = () => {
+  audio.unlock();
+  if (audio.pendingAmbienceMode) {
+    audio.startAmbience(audio.pendingAmbienceMode);
+  }
+  window.removeEventListener('pointerdown', resumeMenuAudioOnGesture, true);
+  window.removeEventListener('keydown', resumeMenuAudioOnGesture, true);
+};
+window.addEventListener('pointerdown', resumeMenuAudioOnGesture, true);
+window.addEventListener('keydown', resumeMenuAudioOnGesture, true);
 
 // Orden: primero AVISO la primera vez en el dispositivo; después saltea directo al MENÚ PRINCIPAL
 if (settings.warningSeen) {

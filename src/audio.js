@@ -18,6 +18,7 @@ class HorrorAudio {
     this.noiseBuffer = null;
 
     this.fanNodes = null;
+    this.pendingAmbienceMode = null;
     this.lightBuzzNode = null;
     this.fryerNoiseNode = null;
     this.fundadorHumNode = null;
@@ -103,6 +104,11 @@ class HorrorAudio {
   }
 
   startAmbience(mode = 'office') {
+    if (!this.ctx && navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+      this.pendingAmbienceMode = mode;
+      return;
+    }
+    this.pendingAmbienceMode = null;
     const ctx = this.unlock();
     if (!ctx) return;
     if (this.fanNodes) {
@@ -173,12 +179,16 @@ class HorrorAudio {
   }
 
   setAmbienceLevel(mode) {
+    if (this.pendingAmbienceMode !== null) {
+      this.pendingAmbienceMode = mode === 'off' ? null : mode;
+    }
     if (!this.fanNodes || !this.ctx) return;
     const now = this.ctx.currentTime;
-    const target = mode === 'office' ? 1.0 : mode === 'tablet' ? 0.72 : mode === 'menu' ? 0.52 : mode === 'blackout' ? 0.14 : 0.0001;
+    const target = mode === 'office' ? 1.0 : mode === 'tablet' ? 0.72 : mode === 'menu' ? 0.44 : mode === 'blackout' ? 0.14 : 0.0001;
     this.fanNodes.bus.gain.setTargetAtTime(target, now, 0.15);
-    this.fanNodes.fanGain.gain.setTargetAtTime(mode === 'office' ? 0.24 : mode === 'tablet' ? 0.1 : 0.02, now, 0.12);
-    this.fanNodes.humGain.gain.setTargetAtTime(mode === 'blackout' ? 0.002 : 0.045, now, 0.1);
+    this.fanNodes.fanGain.gain.setTargetAtTime(mode === 'office' ? 0.24 : mode === 'tablet' ? 0.1 : mode === 'menu' ? 0.015 : 0.02, now, 0.12);
+    this.fanNodes.humGain.gain.setTargetAtTime(mode === 'blackout' ? 0.002 : mode === 'menu' ? 0.036 : 0.045, now, 0.1);
+    this.fanNodes.droneGain.gain.setTargetAtTime(mode === 'menu' ? 0.048 : 0.04, now, 0.12);
   }
 
   stopAmbience() {
@@ -537,6 +547,29 @@ class HorrorAudio {
     g.connect(this.sfx);
     osc.start(now);
     osc.stop(now + 0.06);
+  }
+
+  /**
+   * Tick breve generado con Web Audio API al navegar opciones del menú principal.
+   */
+  playMenuTick() {
+    if (!this.ctx && navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+      return;
+    }
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(640, now);
+    osc.frequency.exponentialRampToValueAtTime(320, now + 0.028);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.065, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+    osc.connect(g);
+    g.connect(this.sfx);
+    osc.start(now);
+    osc.stop(now + 0.036);
   }
 
   /**

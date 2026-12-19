@@ -937,59 +937,9 @@ export function drawJumpscare(ctx, w, h, whoId, progress, reduceFlicker = false)
 }
 
 /**
- * Fondo animado del menú principal: primer plano inquietante de Don Pollo en la penumbra.
+ * Fondo base oscuro del canvas para aviso y menú (la portada grupal vive en capas HTML/SVG en #screen-menu).
  */
-export function drawMenuBackdrop(ctx, w, h, t, reduceFlicker = false) {
+export function drawMenuBackdrop(ctx, w, h) {
   ctx.fillStyle = '#050407';
   ctx.fillRect(0, 0, w, h);
-
-  const flick = safeFlicker(t, 4, reduceFlicker, 0.42);
-
-  // Luz roja/ámbar lateral tenue
-  const focusX = w > 760 ? w * 0.72 : w * 0.52;
-  const focusY = h * 0.46;
-  drawRadialGlow(
-    ctx,
-    focusX,
-    focusY,
-    20,
-    Math.max(w, h) * 0.62,
-    `rgba(165, 24, 30, ${(0.28 * flick).toFixed(3)})`,
-    'rgba(5,4,7,0)'
-  );
-  drawRadialGlow(
-    ctx,
-    focusX - 40,
-    focusY - 70,
-    10,
-    Math.max(w, h) * 0.34,
-    `rgba(245, 158, 11, ${(0.12 * flick).toFixed(3)})`,
-    'rgba(5,4,7,0)'
-  );
-
-  // Espasmo ocasional sutil de Don Pollo
-  const twitchOn = !reduceFlicker && Math.sin(t * 1.9) * Math.sin(t * 11.3) > 0.88;
-  const sc = Math.max(h / 290, w / 520);
-  ctx.save();
-  ctx.globalAlpha = 0.55 + 0.35 * flick;
-  drawDonPollo(ctx, {
-    x: focusX + (twitchOn ? 10 : 0),
-    y: h * 0.5 + 195 * sc,
-    scale: sc,
-    t,
-    jawOpen: twitchOn ? 0.55 : 0.08,
-    staring: !twitchOn,
-    tilt: twitchOn ? -0.14 : Math.sin(t * 0.5) * 0.03,
-    glowEyes: true,
-    flipX: w > 760 ? -1 : 1,
-  });
-  ctx.restore();
-
-  // Motas de polvo flotando
-  ctx.fillStyle = 'rgba(255, 224, 180, 0.16)';
-  for (let i = 0; i < 24; i++) {
-    const px = ((i * 97 + t * (8 + (i % 5) * 3)) % (w + 40)) - 20;
-    const py = ((i * 61 + Math.sin(t * 0.7 + i) * 28) % h + h) % h;
-    ctx.fillRect(px, py, 2, 2);
-  }
 }

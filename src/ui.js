@@ -13,6 +13,8 @@ import {
   SALERITO_CONFIG,
 } from './data.js';
 import { AVISO_CONTENIDO } from './data/aviso.js';
+import { MENU_ANIMATION_CONFIG, MENU_BACKGROUND, MENU_CHARACTERS } from './data/menu.js';
+import { getMenuSilhouetteSvg } from './art/menuSilhouettes.js';
 
 export class UIController {
   constructor(actions) {
@@ -27,6 +29,17 @@ export class UIController {
     this.finalDiarioTimer = null;
     this.crankDrag = null;
     this.diarioState = null;
+
+    // Estado de la portada grupal y navegación por teclado del menú principal
+    this.currentMode = 'warning';
+    this.menuItems = [];
+    this.selectedMenuIndex = 0;
+    this.menuCharLayers = {};
+    this.menuBlinkTimer = null;
+    this.menuBlinkEndTimer = null;
+    this.menuRareTimer = null;
+    this.menuRareEndTimer = null;
+    this.lastBlinkCharId = null;
 
     this.el = {
       screenWarning: document.getElementById('screen-warning'),
@@ -50,6 +63,9 @@ export class UIController {
       btnAcceptWarn: document.getElementById('btn-accept-warning'),
       btnWarningSettings: document.getElementById('btn-warning-settings'),
 
+      menuBgLayer: document.getElementById('menu-bg-layer'),
+      menuBandGroup: document.getElementById('menu-band-group'),
+      menuNav: document.getElementById('menu-nav'),
       menuStars: document.getElementById('menu-stars'),
       btnMenuMute: document.getElementById('btn-menu-mute'),
       btnMenuFs: document.getElementById('btn-menu-fullscreen'),
@@ -154,10 +170,192 @@ export class UIController {
     };
 
     this._populateWarningForm();
+    this._buildMenuPortrait();
     this._buildCameraMap();
     this._buildCustomNight();
     this._applySaleritoTheme();
     this._bindEvents();
+  }
+
+  _buildMenuPortrait() {
+    const e = this.el;
+    if (e.menuBgLayer && MENU_BACKGROUND.src) {
+      const bgImg = document.createElement('img');
+      bgImg.className = 'menu-bg-img';
+      bgImg.src = MENU_BACKGROUND.src;
+      bgImg.alt = MENU_BACKGROUND.alt || '';
+      bgImg.loading = 'lazy';
+      bgImg.decoding = 'async';
+      e.menuBgLayer.appendChild(bgImg);
+    }
+
+    if (!e.menuBandGroup) return;
+    e.menuBandGroup.innerHTML = '';
+    this.menuCharLayers = {};
+
+    MENU_CHARACTERS.forEach((char) => {
+      const wrap = document.createElement('div');
+      wrap.className = `menu-char ${char.layerClass}`;
+      wrap.dataset.charId = char.id;
+
+      if (char.src) {
+        const img = document.createElement('img');
+        img.className = 'menu-char-img';
+        img.src = char.src;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        wrap.appendChild(img);
+      } else {
+        const media = document.createElement('div');
+        media.className = 'menu-char-media';
+        media.innerHTML = getMenuSilhouetteSvg(char.id);
+        wrap.appendChild(media);
+      }
+
+      let eyesLayer = null;
+      const eyeNodes = [];
+      if (char.hasGlowingEyes && Array.isArray(char.eyes) && char.eyes.length > 0) {
+        eyesLayer = document.createElement('div');
+        eyesLayer.className = 'menu-char-eyes';
+        eyesLayer.setAttribute('aria-hidden', 'true');
+        char.eyes.forEach((eye) => {
+          const dot = document.createElement('span');
+          dot.className = `menu-eye menu-eye-${eye.side}`;
+          dot.style.left = `${eye.x}%`;
+          dot.style.top = `${eye.y}%`;
+          dot.style.width = `${eye.size}%`;
+          dot.style.aspectRatio = '1 / 1';
+          dot.style.setProperty('--eye-color', char.eyeColor);
+          dot.style.setProperty('--eye-glow', char.eyeGlow);
+          eyesLayer.appendChild(dot);
+          eyeNodes.push(dot);
+        });
+        wrap.appendChild(eyesLayer);
+      }
+
+      e.menuBandGroup.appendChild(wrap);
+      this.menuCharLayers[char.id] = { config: char, root: wrap, eyesLayer, eyeNodes };
+    });
+
+    this.menuItems = [e.btnNewGame, e.btnContinue, e.btnCustomNight, e.btnOpenSettings].filter(Boolean);
+    this._selectMenuIndex(0, false);
+  }
+
+  _isReducedMotionActive() {
+    if (document.body.classList.contains('reduce-flicker')) return true;
+    try {
+      return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    } catch {
+      return false;
+    }
+  }
+
+  _stopMenuAnimations() {
+    window.clearTimeout(this.menuBlinkTimer);
+    window.clearTimeout(this.menuBlinkEndTimer);
+    window.clearTimeout(this.menuRareTimer);
+    window.clearTimeout(this.menuRareEndTimer);
+    this.menuBlinkTimer = null;
+    this.menuBlinkEndTimer = null;
+    this.menuRareTimer = null;
+    this.menuRareEndTimer = null;
+
+    Object.values(this.menuCharLayers).forEach(({ root, eyesLayer, eyeNodes }) => {
+      root.classList.remove('is-fading');
+      eyesLayer?.classList.remove('is-blinking');
+      eyeNodes.forEach((dot) => dot.classList.remove('is-eye-out'));
+    });
+  }
+
+  _syncMenuAnimations() {
+    this._stopMenuAnimations();
+    if (this.currentMode !== 'menu' || this._isReducedMotionActive()) return;
+    this._scheduleMenuBlink();
+    this._scheduleMenuRareEvent();
+  }
+
+  _scheduleMenuBlink() {
+    const cfg = MENU_ANIMATION_CONFIG;
+    const delay = cfg.eyeBlinkMinMs + Math.random() * (cfg.eyeBlinkMaxMs - cfg.eyeBlinkMinMs);
+    this.menuBlinkTimer = window.setTimeout(() => {
+      if (this.currentMode !== 'menu' || this._isReducedMotionActive()) return;
+      const candidates = Object.values(this.menuCharLayers).filter(
+        (c) => c.config.hasGlowingEyes && c.eyesLayer && c.config.id !== this.lastBlinkCharId
+      );
+      if (candidates.length === 0) return;
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      this.lastBlinkCharId = chosen.config.id;
+      chosen.eyesLayer.classList.add('is-blinking');
+      this.menuBlinkEndTimer = window.setTimeout(() => {
+        chosen.eyesLayer?.classList.remove('is-blinking');
+        if (this.currentMode === 'menu' && !this._isReducedMotionActive()) {
+          this._scheduleMenuBlink();
+        }
+      }, cfg.eyeBlinkDurationMs);
+    }, delay);
+  }
+
+  _scheduleMenuRareEvent() {
+    const cfg = MENU_ANIMATION_CONFIG;
+    const delay = cfg.rareEventMinMs + Math.random() * (cfg.rareEventMaxMs - cfg.rareEventMinMs);
+    this.menuRareTimer = window.setTimeout(() => {
+      if (this.currentMode !== 'menu' || this._isReducedMotionActive()) return;
+      const fundadorLayer = this.menuCharLayers.fundador;
+      const eyeCandidates = Object.values(this.menuCharLayers)
+        .filter((c) => c.config.hasGlowingEyes && c.eyeNodes.length > 0)
+        .flatMap((c) => c.eyeNodes);
+
+      const fadeFundador = Boolean(fundadorLayer) && (eyeCandidates.length === 0 || Math.random() < 0.5);
+      if (fadeFundador) {
+        fundadorLayer.root.classList.add('is-fading');
+        this.menuRareEndTimer = window.setTimeout(() => {
+          fundadorLayer.root.classList.remove('is-fading');
+          if (this.currentMode === 'menu' && !this._isReducedMotionActive()) {
+            this._scheduleMenuRareEvent();
+          }
+        }, cfg.rareFundadorFadeMs);
+      } else if (eyeCandidates.length > 0) {
+        const chosenEye = eyeCandidates[Math.floor(Math.random() * eyeCandidates.length)];
+        chosenEye.classList.add('is-eye-out');
+        this.menuRareEndTimer = window.setTimeout(() => {
+          chosenEye.classList.remove('is-eye-out');
+          if (this.currentMode === 'menu' && !this._isReducedMotionActive()) {
+            this._scheduleMenuRareEvent();
+          }
+        }, cfg.rareEyeOutDurationMs);
+      }
+    }, delay);
+  }
+
+  _selectMenuIndex(index, playTick = false, focusBtn = false) {
+    if (!this.menuItems.length) return;
+    const target = this.menuItems[index];
+    if (!target || target.disabled) return;
+    const changed = index !== this.selectedMenuIndex;
+    this.selectedMenuIndex = index;
+    this.menuItems.forEach((btn, i) => {
+      btn.classList.toggle('is-selected', i === index && !btn.disabled);
+    });
+    if (focusBtn) {
+      target.focus();
+    }
+    if (playTick && changed) {
+      this.actions.onMenuTick?.();
+    }
+  }
+
+  _stepMenuSelection(dir) {
+    const total = this.menuItems.length;
+    if (!total) return;
+    let next = this.selectedMenuIndex;
+    for (let i = 0; i < total; i++) {
+      next = (next + dir + total) % total;
+      if (!this.menuItems[next].disabled) {
+        this._selectMenuIndex(next, true, true);
+        return;
+      }
+    }
   }
 
   _populateWarningForm() {
@@ -341,6 +539,18 @@ export class UIController {
       this.actions.onUiClick();
       e.modalCustom.hidden = false;
     });
+
+    // Cursor ">" y tick sonoro al pasar el mouse o enfocar opciones del menú principal
+    this.menuItems.forEach((btn, idx) => {
+      btn.addEventListener('pointerenter', (ev) => {
+        if (ev.pointerType === 'touch' || btn.disabled) return;
+        this._selectMenuIndex(idx, true, false);
+      });
+      btn.addEventListener('focus', () => {
+        if (btn.disabled) return;
+        this._selectMenuIndex(idx, false, false);
+      });
+    });
     e.btnCloseCustom.addEventListener('click', () => {
       this.actions.onUiClick();
       e.modalCustom.hidden = true;
@@ -504,6 +714,32 @@ export class UIController {
         if (ev.key === 'Escape') {
           if (!e.modalCustom.hidden) e.modalCustom.hidden = true;
           if (!e.modalSettings.hidden) e.modalSettings.hidden = true;
+          return;
+        }
+
+        // Navegación del menú principal con flechas Arriba/Abajo y Enter
+        if (!e.screenMenu.hidden && e.modalCustom.hidden && e.modalSettings.hidden) {
+          if (ev.key === 'ArrowDown') {
+            ev.preventDefault();
+            this._stepMenuSelection(1);
+            return;
+          }
+          if (ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            this._stepMenuSelection(-1);
+            return;
+          }
+          if (ev.key === 'Enter' && !ev.repeat) {
+            const active = document.activeElement;
+            const isButtonFocused = active instanceof HTMLButtonElement;
+            if (!isButtonFocused) {
+              const selectedBtn = this.menuItems[this.selectedMenuIndex];
+              if (selectedBtn && !selectedBtn.disabled) {
+                ev.preventDefault();
+                selectedBtn.click();
+              }
+            }
+          }
         }
       },
       true
@@ -668,17 +904,25 @@ export class UIController {
     e.btnMenuMute.textContent = settings.muted ? '🔇 Silencio' : '🔊 Audio';
     e.btnHudMute.setAttribute('aria-pressed', String(settings.muted));
     e.btnHudMute.textContent = settings.muted ? '🔇' : '🔊';
+
+    this._syncMenuAnimations();
   }
 
   syncSave(save) {
     const e = this.el;
     e.btnContinue.disabled = !save.hasStarted;
-    e.continueLabel.textContent = save.hasStarted ? `(Noche ${save.currentNight})` : '';
+    e.continueLabel.textContent = save.hasStarted ? `Noche ${save.currentNight}` : '';
 
     e.btnCustomNight.disabled = !save.customUnlocked;
     e.customLockLabel.textContent = save.customUnlocked
       ? ''
-      : '(bloqueada — ganá la Noche 5)';
+      : 'Se desbloquea al ganar la Noche 5';
+
+    // Si la opción seleccionada quedó deshabilitada (ej. al reiniciar progreso), volver a "Nueva noche"
+    const currentBtn = this.menuItems[this.selectedMenuIndex];
+    if (!currentBtn || currentBtn.disabled) {
+      this._selectMenuIndex(0, false, false);
+    }
 
     let stars = '';
     if (save.highestCompleted >= 5) stars += '★';
@@ -693,6 +937,7 @@ export class UIController {
 
   setMode(mode, info = {}) {
     const e = this.el;
+    this.currentMode = mode;
     window.clearTimeout(this.winTimer);
     window.clearTimeout(this.finalDiarioTimer);
     if (this.diarioState) {
@@ -720,6 +965,8 @@ export class UIController {
     e.gameHud.hidden = mode !== 'playing' && mode !== 'blackout';
     e.modalCustom.hidden = true;
     e.modalSettings.hidden = true;
+
+    this._syncMenuAnimations();
 
     if (mode === 'blackout') {
       e.hudPower.hidden = true;
