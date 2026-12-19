@@ -2,13 +2,24 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta id="viewport-meta" name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#060408">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <title>Cinco noches en Don Pochoclón</title>
-  <meta name="description" content="Juego web original de terror y supervivencia en primera persona ambientado en la pollería abandonada Don Pochoclón.">
+  <meta name="description" content="Juego web de terror y supervivencia en primera persona. Jugable en PC y celular.">
+
+  <!-- Open Graph / Vista previa al compartir -->
+  <meta property="og:title" content="Cinco noches en Don Pochoclón | Juego de terror web">
+  <meta property="og:description" content="Juego web de terror y supervivencia en primera persona. Jugable en PC y celular.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://walthier.github.io/cinco-noches-en-don-pochoclon/">
+  <!-- TODO: Podés reemplazar public/img/og-preview.png por otra captura personalizada de 1200x630 px -->
+  <meta property="og:image" content="https://walthier.github.io/cinco-noches-en-don-pochoclon/img/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
 
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%2309070b' stroke='%23c81e2b' stroke-width='3.5'/%3E%3Cpath d='M22 18c1-7 7-8 10-3 3-6 10-4 10 3' fill='%23b91c1c' stroke='%23f59e0b' stroke-width='2'/%3E%3Cellipse cx='32' cy='35' rx='17' ry='18' fill='%231e1922' stroke='%23f59e0b' stroke-width='2.5'/%3E%3Ccircle cx='25' cy='32' r='4.8' fill='%23050406'/%3E%3Ccircle cx='39' cy='32' r='4.8' fill='%23050406'/%3E%3Ccircle cx='25.5' cy='32' r='1.9' fill='%23ff2e3b'/%3E%3Ccircle cx='39.5' cy='32' r='1.9' fill='%23ff2e3b'/%3E%3Cpolygon points='32,37 25,44 39,44' fill='%23f59e0b'/%3E%3C/svg%3E">
@@ -87,7 +98,13 @@
           </button>
         </nav>
 
-        <p class="menu-footnote">Obra y personajes 100% originales · HTML5, Canvas 2D y Web Audio API</p>
+        <footer class="menu-credits">
+          <p class="menu-credits-links">
+            Hecho por <a href="https://walthier.github.io/Curriculum/" target="_blank" rel="noopener noreferrer">Kevin Martínez</a>
+            · <a href="https://walthier.github.io/sala-de-juegos" target="_blank" rel="noopener noreferrer">Sala de Juegos</a>
+          </p>
+          <p class="menu-footnote">Juego original inspirado en el género de terror de supervivencia</p>
+        </footer>
       </div>
     </section>
 

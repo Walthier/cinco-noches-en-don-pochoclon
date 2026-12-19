@@ -347,6 +347,19 @@ export class UIController {
   setMode(mode, info = {}) {
     const e = this.el;
     window.clearTimeout(this.winTimer);
+
+    // Permitir zoom en aviso y menú; bloquear solo durante la pantalla de juego
+    const vp = document.getElementById('viewport-meta');
+    if (vp) {
+      const inGame = mode === 'intro' || mode === 'playing' || mode === 'blackout' || mode === 'jumpscare';
+      vp.setAttribute(
+        'content',
+        inGame
+          ? 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+          : 'width=device-width, initial-scale=1.0, viewport-fit=cover'
+      );
+    }
+
     e.screenWarning.hidden = mode !== 'warning';
     e.screenMenu.hidden = mode !== 'menu';
     e.screenIntro.hidden = mode !== 'intro';

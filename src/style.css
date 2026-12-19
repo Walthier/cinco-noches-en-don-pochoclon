@@ -371,10 +371,35 @@ body.reduce-flicker .crt-scanlines {
   opacity: 1;
 }
 
-.menu-footnote {
-  margin: 1.8rem 0 0;
+.menu-credits {
+  margin-top: 1.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.menu-credits-links {
+  margin: 0;
   font-family: var(--mono);
-  font-size: 0.7rem;
+  font-size: 0.74rem;
+  color: #94a3b8;
+}
+
+.menu-credits-links a {
+  color: #cbd5e1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.menu-credits-links a:hover,
+.menu-credits-links a:focus-visible {
+  color: var(--amber);
+}
+
+.menu-footnote {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.68rem;
   color: #64748b;
 }
 
