@@ -12,6 +12,7 @@ import {
   ROOM_BY_ID,
   SALERITO_CONFIG,
 } from './data.js';
+import { AVISO_CONTENIDO } from './data/aviso.js';
 
 export class UIController {
   constructor(actions) {
@@ -38,9 +39,16 @@ export class UIController {
       gameHud: document.getElementById('game-hud'),
       toast: document.getElementById('toast-msg'),
 
-      warnFlicker: document.getElementById('warn-reduce-flicker'),
-      warnSubs: document.getElementById('warn-subtitles'),
+      warnHeader: document.getElementById('warn-header'),
+      warnStamp: document.getElementById('warn-stamp'),
+      warnTitle: document.getElementById('warn-title'),
+      warnAlertTitle: document.getElementById('warn-alert-title'),
+      warnAlertList: document.getElementById('warn-alert-list'),
+      warnRecommendation: document.getElementById('warn-recommendation'),
+      warnSettingsNote: document.getElementById('warn-settings-note'),
+      warnReducedMotionNote: document.getElementById('warn-reduced-motion-note'),
       btnAcceptWarn: document.getElementById('btn-accept-warning'),
+      btnWarningSettings: document.getElementById('btn-warning-settings'),
 
       menuStars: document.getElementById('menu-stars'),
       btnMenuMute: document.getElementById('btn-menu-mute'),
@@ -75,6 +83,7 @@ export class UIController {
       setRelaxedMode: document.getElementById('set-relaxed-mode'),
       setShowNewspapers: document.getElementById('set-show-newspapers'),
       btnViewNewspapers: document.getElementById('btn-view-newspapers'),
+      btnViewWarning: document.getElementById('btn-view-warning'),
 
       screenDiarios: document.getElementById('screen-diarios'),
       diarioLive: document.getElementById('diario-live'),
@@ -144,10 +153,33 @@ export class UIController {
       btnGoMenu: document.getElementById('btn-go-menu'),
     };
 
+    this._populateWarningForm();
     this._buildCameraMap();
     this._buildCustomNight();
     this._applySaleritoTheme();
     this._bindEvents();
+  }
+
+  _populateWarningForm() {
+    const e = this.el;
+    if (e.warnHeader) e.warnHeader.textContent = AVISO_CONTENIDO.cabecera;
+    if (e.warnStamp) e.warnStamp.textContent = AVISO_CONTENIDO.sello;
+    if (e.warnTitle) e.warnTitle.textContent = AVISO_CONTENIDO.titulo;
+    if (e.warnAlertTitle) e.warnAlertTitle.textContent = AVISO_CONTENIDO.alertaTitulo;
+    if (e.warnAlertList) {
+      e.warnAlertList.innerHTML = AVISO_CONTENIDO.alertaItems.map((t) => `<li>${t}</li>`).join('');
+    }
+    if (e.warnRecommendation) e.warnRecommendation.textContent = AVISO_CONTENIDO.recomendacion;
+    if (e.warnSettingsNote) e.warnSettingsNote.textContent = AVISO_CONTENIDO.notaAjustes;
+    if (e.warnReducedMotionNote) e.warnReducedMotionNote.textContent = AVISO_CONTENIDO.notaReducedMotion;
+    if (e.btnAcceptWarn) e.btnAcceptWarn.textContent = AVISO_CONTENIDO.botonEntrar;
+    if (e.btnWarningSettings) e.btnWarningSettings.textContent = AVISO_CONTENIDO.enlaceAjustes;
+  }
+
+  setReducedMotionNotice(visible) {
+    if (this.el.warnReducedMotionNote) {
+      this.el.warnReducedMotionNote.hidden = !visible;
+    }
   }
 
   _applySaleritoTheme() {
@@ -291,10 +323,11 @@ export class UIController {
     const e = this.el;
 
     e.btnAcceptWarn.addEventListener('click', () => {
-      this.actions.onAcceptWarning({
-        reduceFlicker: e.warnFlicker.checked,
-        soundCues: e.warnSubs.checked,
-      });
+      this.actions.onAcceptWarning();
+    });
+    e.btnWarningSettings?.addEventListener('click', () => {
+      this.actions.onUiClick();
+      e.modalSettings.hidden = false;
     });
 
     e.btnMenuMute.addEventListener('click', () => this.actions.onToggleMute());
@@ -334,6 +367,11 @@ export class UIController {
     });
     e.btnViewNewspapers?.addEventListener('click', () => {
       this.actions.onViewNewspapers?.();
+    });
+    e.btnViewWarning?.addEventListener('click', () => {
+      this.actions.onUiClick();
+      e.modalSettings.hidden = true;
+      this.actions.onViewWarning?.();
     });
 
     // Pantalla de recortes de diario: clic/toque en el papel, botones y teclado accesible
@@ -602,8 +640,6 @@ export class UIController {
   syncSettings(settings) {
     const e = this.el;
     document.body.classList.toggle('reduce-flicker', Boolean(settings.reduceFlicker));
-    e.warnFlicker.checked = Boolean(settings.reduceFlicker);
-    e.warnSubs.checked = Boolean(settings.soundCues);
 
     e.setMaster.value = String(Math.round(settings.masterVolume * 100));
     e.setSfx.value = String(Math.round(settings.sfxVolume * 100));

@@ -166,6 +166,26 @@ export class GameEngine {
     this.canvas.style.height = `${this.height}px`;
   }
 
+  enterWarning() {
+    this.mode = 'warning';
+    this.cameras.reset();
+    this.salerito.reset(null);
+    this.fundador.reset(null, false);
+    this.orderBell.reset();
+    this.fryer.reset();
+    this.phone.reset();
+    audio.setLightBuzz(false);
+    audio.setFryerNoise(0);
+    audio.setFundadorHum(0);
+    audio.stopBlackoutMusic();
+    audio.resetSaleritoMusic();
+    audio.setAmbienceLevel('off');
+    this.cb.onModeChange('warning', {});
+    this.cb.onPhoneState(false, false, false);
+    this.cb.onSubtitle('');
+    this.cb.onAudioCue('');
+  }
+
   enterMenu() {
     this.mode = 'menu';
     this.cameras.reset();

@@ -29,6 +29,8 @@ export const DEFAULT_SETTINGS = {
   callSubtitles: true,
   // Mostrar secuencia de recortes de diario al tocar "Nueva noche": ACTIVO por defecto
   showNewspapers: true,
+  // Aviso inicial de contenido: se muestra solo la primera vez en el dispositivo
+  warningSeen: false,
   saleritoHoldMode: SALERITO_CONFIG.defaultHoldMode,
   relaxedMode: false,
 };
@@ -141,6 +143,7 @@ export function loadSettings() {
           ? true
           : Boolean(p.subtitles),
       showNewspapers: p.showNewspapers === undefined ? true : Boolean(p.showNewspapers),
+      warningSeen: Boolean(p.warningSeen),
       saleritoHoldMode:
         p.saleritoHoldMode === undefined
           ? SALERITO_CONFIG.defaultHoldMode

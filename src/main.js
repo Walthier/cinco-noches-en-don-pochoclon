@@ -52,13 +52,16 @@ async function toggleFullscreen(ui) {
 
 const ui = new UIController({
   onUiClick: () => audio.playUiClick(),
-  onAcceptWarning: ({ reduceFlicker, soundCues }) => {
+  onAcceptWarning: () => {
     audio.unlock();
     audio.playUiClick();
-    settings = writeSettings({ ...settings, reduceFlicker, soundCues });
+    settings = writeSettings({ ...settings, warningSeen: true });
     ui.syncSettings(settings);
     engine.applySettings(settings);
     engine.enterMenu();
+  },
+  onViewWarning: () => {
+    engine.enterWarning();
   },
   onNewGame: () => {
     audio.unlock();
@@ -218,21 +221,27 @@ try {
   // Ignorar si el navegador no soporta Font Loading API
 }
 
-// Inicializar respetando prefers-reduced-motion solo la primera vez si no hay ajuste guardado
+// Respetar prefers-reduced-motion del sistema: activa "Reducir el parpadeo" automáticamente y muestra aviso en el formulario
+let systemReducedMotion = false;
 try {
-  if (!window.localStorage.getItem('donPochoclon_settings_v1')) {
-    const prefersReduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduce) {
-      settings.reduceFlicker = true;
-    }
+  systemReducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  if (systemReducedMotion && !settings.reduceFlicker) {
+    settings = writeSettings({ ...settings, reduceFlicker: true });
   }
 } catch {
-  // Ignorar si localStorage está bloqueado
+  // Ignorar si localStorage o matchMedia no están disponibles
 }
 
 ui.syncSettings(settings);
 ui.syncSave(save);
+ui.setReducedMotionNotice(systemReducedMotion);
 engine.setSaleritoTutorialSeen(save.saleritoTutorialSeen);
 engine.applySettings(settings);
-ui.setMode('warning');
+
+// Orden: primero AVISO la primera vez en el dispositivo; después saltea directo al MENÚ PRINCIPAL
+if (settings.warningSeen) {
+  engine.enterMenu();
+} else {
+  engine.enterWarning();
+}
 engine.start();

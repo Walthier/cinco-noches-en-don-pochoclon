@@ -42,29 +42,35 @@
     <div id="toast-msg" class="toast-msg" role="status" aria-live="polite" hidden></div>
 
     <!-- =================================================================
-         1. AVISO INICIAL DE SEGURIDAD Y ACCESIBILIDAD
+         1. AVISO INICIAL DE CONTENIDO (FORMULARIO DE INGRESO)
          ================================================================= -->
-    <section id="screen-warning" class="screen screen-center" aria-labelledby="warn-title">
-      <div class="panel-box warning-box">
-        <span class="tag-alert">⚠ AVISO DE CONTENIDO</span>
-        <h1 id="warn-title" class="panel-title">Antes de empezar</h1>
-        <p class="panel-copy">
-          <strong>Cinco noches en Don Pochoclón</strong> contiene <strong>sustos repentinos</strong>, <strong>sonidos fuertes</strong> y <strong>luces parpadeantes</strong>. Se recomienda jugar con auriculares para distinguir de qué lado vienen los pasos.
-        </p>
+    <section id="screen-warning" class="screen screen-warning" role="dialog" aria-modal="true" aria-labelledby="warn-title">
+      <div class="intake-form" id="intake-form">
+        <div class="diario-paper-stains" aria-hidden="true"></div>
+        <header class="intake-head">
+          <p id="warn-header" class="intake-header">DON POCHOCLÓN · FORMULARIO DE INGRESO · PERSONAL NOCTURNO</p>
+          <span id="warn-stamp" class="intake-stamp" aria-hidden="true">TURNO 12 AM – 6 AM</span>
+        </header>
 
-        <label class="toggle-row">
-          <input type="checkbox" id="warn-reduce-flicker">
-          <span><strong>Reducir el parpadeo</strong> (desactiva destellos rápidos y luces intermitentes)</span>
-        </label>
+        <h1 id="warn-title" class="intake-title">Antes de firmar</h1>
 
-        <label class="toggle-row">
-          <input type="checkbox" id="warn-subtitles">
-          <span><strong>Subtítulos y pistas sonoras en pantalla</strong> (describe sonidos como pasos o ruidos, sin revelar el estado del juego)</span>
-        </label>
+        <div class="intake-alert" role="note" aria-labelledby="warn-alert-title">
+          <h2 id="warn-alert-title" class="intake-alert-title">⚠ ADVERTENCIA</h2>
+          <ul id="warn-alert-list" class="intake-alert-list"></ul>
+        </div>
 
-        <button type="button" class="btn-main btn-danger" id="btn-accept-warning">
-          Entendido — Entrar
-        </button>
+        <p id="warn-recommendation" class="intake-copy"></p>
+        <p id="warn-settings-note" class="intake-note"></p>
+        <p id="warn-reduced-motion-note" class="intake-rm-note" role="status" hidden></p>
+
+        <div class="intake-actions">
+          <button type="button" class="btn-main btn-danger intake-submit" id="btn-accept-warning">
+            Firmar y entrar
+          </button>
+          <button type="button" class="intake-link-btn" id="btn-warning-settings">
+            Abrir Ajustes
+          </button>
+        </div>
       </div>
     </section>
 
@@ -192,6 +198,7 @@
           </label>
           <div class="setting-extra-row">
             <button type="button" class="tool-btn" id="btn-view-newspapers">📰 Ver diarios</button>
+            <button type="button" class="tool-btn" id="btn-view-warning">⚠ Ver aviso de contenido</button>
           </div>
         </div>
 
