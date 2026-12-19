@@ -11,7 +11,8 @@ import { drawCameraFeed } from './art/rooms.js';
 import { clamp, lerp } from './art/utils.js';
 import { audio } from './audio.js';
 import { CameraSystem } from './cameras.js';
-import { ANIMATRONICS, GAME_CONFIG, NIGHTS, PHONE_CALLS, ROOM_BY_ID } from './data.js';
+import { ANIMATRONICS, GAME_CONFIG, NIGHTS, PHONE_CALLS, ROOM_BY_ID, SALERITO_CONFIG } from './data.js';
+import { SaleritoSystem } from './salerito.js';
 
 function hitTest(px, py, rect) {
   return rect && px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h;
@@ -28,7 +29,12 @@ export class GameEngine {
     this.dpr = 1;
 
     this.mode = 'warning'; // 'warning' | 'menu' | 'intro' | 'playing' | 'blackout' | 'jumpscare' | 'win' | 'gameover'
-    this.settings = { reduceFlicker: false, subtitles: true, explicitSubtitles: false };
+    this.settings = {
+      reduceFlicker: false,
+      subtitles: true,
+      explicitSubtitles: false,
+      saleritoHoldMode: SALERITO_CONFIG.defaultHoldMode,
+    };
     this.time = 0;
     this.frameTick = 0;
     this.rafId = null;
@@ -38,6 +44,7 @@ export class GameEngine {
     this.nightConfig = NIGHTS[0];
     this.isCustom = false;
     this.customLevels = null;
+    this.customOptions = null;
     this.elapsed = 0;
     this.currentHour = 0; // 0 = 12 AM .. 6 = 6 AM
     this.power = GAME_CONFIG.START_POWER;
@@ -68,6 +75,10 @@ export class GameEngine {
     // Sistemas
     this.ai = new AnimatronicAI(NIGHTS[0]);
     this.cameras = new CameraSystem();
+    this.salerito = new SaleritoSystem(NIGHTS[0]);
+    this.saleritoHolding = false;
+    this.saleritoTutorialSeen = false;
+    this.saleritoTutorialTimer = 0;
 
     // Llamada telefónica
     this.phone = { phase: 'idle', timer: 0, lines: [], lineIndex: -1, voiceTick: 0 };
@@ -129,6 +140,9 @@ export class GameEngine {
   enterMenu() {
     this.mode = 'menu';
     this.cameras.reset();
+    this.salerito.reset(null);
+    this.saleritoHolding = false;
+    this.saleritoTutorialTimer = 0;
     this.leftLight = false;
     this.rightLight = false;
     this.leftLightLevel = 0;
@@ -137,26 +151,45 @@ export class GameEngine {
     this.doorCooldown = { left: 0, right: 0 };
     audio.setLightBuzz(false);
     audio.stopBlackoutMusic();
+    audio.resetSaleritoMusic();
     audio.startAmbience('menu');
     this.cb.onModeChange('menu', {});
     this.cb.onPhoneState(false, false);
     this.cb.onSubtitle('');
     this.cb.onAudioCue('');
+    this._pushSaleritoUi();
   }
 
-  startNight(nightNumber, isCustom = false, customLevels = null) {
+  setSaleritoTutorialSeen(seen) {
+    this.saleritoTutorialSeen = Boolean(seen);
+  }
+
+  skipSaleritoTutorial() {
+    if (this.saleritoTutorialTimer > 0) {
+      this.saleritoTutorialTimer = 0;
+      this.saleritoTutorialSeen = true;
+      this.cb.onSaleritoTutorialDone?.();
+      this._pushSaleritoUi();
+    }
+  }
+
+  startNight(nightNumber, isCustom = false, customLevels = null, customOptions = null) {
     audio.unlock();
     this.isCustom = isCustom;
     this.customLevels = customLevels ? { ...customLevels } : null;
+    this.customOptions = customOptions ? { ...customOptions } : null;
 
     if (isCustom && customLevels) {
+      const salLevel = customLevels.salerito ?? 0;
+      const salDrain = customOptions?.saleritoDrain ?? SALERITO_CONFIG.customDrainDefault;
       this.nightConfig = {
         number: 6,
         label: 'Noche personalizada',
-        subtitle: `${customLevels.pollo}/${customLevels.cono}/${customLevels.cheddar}/${customLevels.cascaron}`,
+        subtitle: `${customLevels.pollo}/${customLevels.cono}/${customLevels.cheddar}/${customLevels.cascaron}/${salLevel}`,
         graceSeconds: 6,
         powerMultiplier: 1.04,
-        levels: { ...customLevels },
+        saleritoDrainMult: salDrain,
+        levels: { ...customLevels, salerito: salLevel },
         hourBoost: {},
       };
     } else {
@@ -186,6 +219,13 @@ export class GameEngine {
 
     this.ai.reset(this.nightConfig);
     this.cameras.reset();
+    this.salerito.reset(this.nightConfig);
+    this.saleritoHolding = false;
+    this.saleritoTutorialTimer =
+      this.salerito.active && !this.saleritoTutorialSeen && !isCustom
+        ? SALERITO_CONFIG.tutorialDurationSeconds
+        : 0;
+    audio.resetSaleritoMusic();
 
     // Llamada telefónica (en Noches 1 a 5)
     const lines = !isCustom ? PHONE_CALLS[this.nightConfig.number] || [] : [];
@@ -218,10 +258,16 @@ export class GameEngine {
       number: this.nightConfig.number,
     });
     this._pushHud(true);
+    this._pushSaleritoUi();
   }
 
   retryNight() {
-    this.startNight(this.isCustom ? 6 : this.nightConfig.number, this.isCustom, this.customLevels);
+    this.startNight(
+      this.isCustom ? 6 : this.nightConfig.number,
+      this.isCustom,
+      this.customLevels,
+      this.customOptions
+    );
   }
 
   _recalcUsage() {
@@ -279,20 +325,93 @@ export class GameEngine {
       this.leftLight = false;
       this.rightLight = false;
       audio.setLightBuzz(false);
+    } else {
+      this.saleritoHolding = false;
     }
     audio.playTablet(this.cameras.targetOpen);
     audio.setAmbienceLevel(this.cameras.targetOpen ? 'tablet' : 'office');
     this.cb.onTabletChange(this.cameras.targetOpen, this.cameras.activeCam, this.cameras.cam3Down);
     this._recalcUsage();
     this._pushHud(true);
+    this._pushSaleritoUi();
   }
 
   selectCamera(camId) {
     if (this.mode !== 'playing' || !this.cameras.targetOpen) return;
     if (this.cameras.selectCam(camId)) {
+      if (camId !== SALERITO_CONFIG.cameraId) {
+        this.saleritoHolding = false;
+      }
       audio.playCamSwitch();
       this.cb.onTabletChange(true, this.cameras.activeCam, this.cameras.cam3Down);
+      this._pushSaleritoUi();
     }
+  }
+
+  windSaleritoByCrank(deltaRadians) {
+    if (
+      this.mode !== 'playing' ||
+      !this.cameras.targetOpen ||
+      this.cameras.activeCam !== SALERITO_CONFIG.cameraId ||
+      !this.salerito.active
+    ) {
+      return;
+    }
+    const evs = this.salerito.windByAngle(deltaRadians);
+    this._handleSaleritoEvents(evs);
+    this._pushSaleritoUi();
+  }
+
+  setSaleritoHold(holding) {
+    this.saleritoHolding = Boolean(holding);
+  }
+
+  _handleSaleritoEvents(events) {
+    for (const ev of events) {
+      switch (ev.type) {
+        case 'salerito-pop':
+          audio.playPopcornPop();
+          this.cb.onSaleritoPop?.();
+          break;
+        case 'salerito-full':
+          audio.playSaleritoFullBell();
+          break;
+        case 'salerito-low':
+          this._showCue(
+            'La melodía de feria se vuelve lenta y desafinada',
+            `[El balde de ${SALERITO_CONFIG.name} está bajo — revisá CAM 07]`,
+            2.4
+          );
+          break;
+        case 'salerito-out':
+          this._showCue(
+            'La melodía de la pochoclera se detuvo',
+            `[¡${SALERITO_CONFIG.name} salió de CAM 07! Dale cuerda antes de 15 s]`,
+            3.2
+          );
+          break;
+        case 'salerito-returned':
+          audio.playSaleritoFullBell();
+          this._showCue(
+            'La melodía de feria vuelve a sonar',
+            `[${SALERITO_CONFIG.name} volvió a la pochoclera]`,
+            2.2
+          );
+          break;
+        case 'jumpscare':
+          this._triggerJumpscare(ev.id);
+          return;
+      }
+    }
+  }
+
+  _pushSaleritoUi() {
+    this.cb.onSaleritoUpdate?.(this.salerito.getSnapshot(), {
+      isTabletOpen: this.mode === 'playing' && this.cameras.targetOpen,
+      activeCam: this.cameras.activeCam,
+      holdMode: Boolean(this.settings.saleritoHoldMode),
+      tutorialActive: this.mode === 'playing' && this.saleritoTutorialTimer > 0,
+    });
   }
 
   hangUpPhone() {
@@ -340,6 +459,7 @@ export class GameEngine {
     // Entre 9 y 15 segundos de suspenso antes del ataque final (posible salvarse si faltan segundos para las 6 AM)
     this.blackoutAttackAt = 9.5 + Math.random() * 5.0;
     this.cb.onModeChange('blackout', {});
+    this._pushSaleritoUi();
     this._showCue(
       'Corte eléctrico — zumbido apagándose',
       '[Se cortó la energía — oscuridad total]',
@@ -362,6 +482,7 @@ export class GameEngine {
     this.cb.onTabletChange(false, this.cameras.activeCam, false);
     this.cb.onAudioCue('');
     this.cb.onModeChange('jumpscare', { who: whoId });
+    this._pushSaleritoUi();
   }
 
   _triggerWin() {
@@ -380,6 +501,7 @@ export class GameEngine {
       isCustom: this.isCustom,
       customLevels: this.customLevels,
     });
+    this._pushSaleritoUi();
   }
 
   _updatePhone(dt) {
@@ -597,6 +719,7 @@ export class GameEngine {
         this.mode = 'playing';
         audio.startAmbience('office');
         this.cb.onModeChange('playing', { label: this.nightConfig.label });
+        this._pushSaleritoUi();
       }
       return;
     }
@@ -637,7 +760,18 @@ export class GameEngine {
           return;
         }
         this.ai.applyHourBoost(this.currentHour);
+        const salBoost = this.nightConfig.hourBoost?.[this.currentHour]?.salerito || 0;
+        if (salBoost) this.salerito.applyLevelDelta(salBoost);
         this._pushHud(true);
+      }
+
+      // Tutorial breve de Salerito (5 s, auto-cierre la primera vez)
+      if (this.saleritoTutorialTimer > 0) {
+        this.saleritoTutorialTimer = Math.max(0, this.saleritoTutorialTimer - dt);
+        if (this.saleritoTutorialTimer <= 0) {
+          this.saleritoTutorialSeen = true;
+          this.cb.onSaleritoTutorialDone?.();
+        }
       }
 
       // Cámaras
@@ -674,7 +808,27 @@ export class GameEngine {
         blackout: false,
       });
       this._handleAIEvents(events);
+
+      // Mecánica pasiva de Salerito (CAM 07): dar cuerda en modo mantener o actualizar desgaste + melodía
+      if (this.mode === 'playing' && this.salerito.active) {
+        const viewingCam7 = this.cameras.targetOpen && this.cameras.activeCam === SALERITO_CONFIG.cameraId;
+        const holdingSpace = Boolean(this.settings.saleritoHoldMode && viewingCam7 && this.keys.has('Space'));
+        if (viewingCam7 && (this.saleritoHolding || holdingSpace)) {
+          const windEvs = this.salerito.windByHold(dt);
+          this._handleSaleritoEvents(windEvs);
+        }
+        const salEvs = this.salerito.update(dt, { elapsed: this.elapsed, blackout: false });
+        this._handleSaleritoEvents(salEvs);
+        audio.updateSaleritoMusic(dt, {
+          active: this.salerito.active,
+          meter: this.salerito.meter,
+          viewingCam7,
+          playing: this.mode === 'playing',
+        });
+      }
+
       this._pushHud(false);
+      this._pushSaleritoUi();
     } else if (this.mode === 'blackout') {
       // El reloj sigue avanzando (posibilidad épica de llegar a las 6 AM durante el apagón)
       this.elapsed += dt;
@@ -787,7 +941,8 @@ export class GameEngine {
           present,
           this.cameras,
           this.settings.reduceFlicker,
-          this.frameTick
+          this.frameTick,
+          { salerito: this.salerito.getSnapshot() }
         );
         ctx.restore();
       }
@@ -840,9 +995,24 @@ export class GameEngine {
     // Teclado
     window.addEventListener('keydown', (e) => {
       this.keys.add(e.code);
-      if (e.repeat || this.mode !== 'playing') return;
+      if (this.mode !== 'playing') return;
+      if (e.repeat) {
+        if (e.code === 'Space' && this.cameras.targetOpen) e.preventDefault();
+        return;
+      }
 
-      if (e.code === 'Space' || e.code === 'KeyS' || e.code === 'ArrowDown') {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        // Si el modo "mantener presionado" está activo y estamos en CAM 07 con Salerito, Espacio da cuerda en vez de bajar la tablet
+        const windingWithSpace =
+          this.settings.saleritoHoldMode &&
+          this.cameras.targetOpen &&
+          this.cameras.activeCam === SALERITO_CONFIG.cameraId &&
+          this.salerito.active;
+        if (!windingWithSpace) {
+          this.toggleTablet();
+        }
+      } else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
         e.preventDefault();
         this.toggleTablet();
       } else if (e.code === 'KeyQ') {

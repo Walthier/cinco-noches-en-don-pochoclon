@@ -8,6 +8,7 @@ import { GameEngine } from './engine.js';
 import {
   loadSave,
   loadSettings,
+  markSaleritoTutorialSeen,
   recordNightComplete,
   resetAllProgress,
   startNewCampaign,
@@ -67,9 +68,9 @@ const ui = new UIController({
     audio.playUiClick();
     engine.startNight(save.currentNight, false);
   },
-  onStartCustom: (levels) => {
+  onStartCustom: (levels, options) => {
     audio.playUiClick();
-    engine.startNight(6, true, levels);
+    engine.startNight(6, true, levels, options);
   },
   onSettingsChange: (next) => {
     settings = writeSettings({ ...settings, ...next });
@@ -85,11 +86,15 @@ const ui = new UIController({
   onToggleFullscreen: () => toggleFullscreen(ui),
   onResetSave: () => {
     save = resetAllProgress();
+    engine.setSaleritoTutorialSeen(save.saleritoTutorialSeen);
     ui.syncSave(save);
     ui.showToast('Progreso reiniciado.');
   },
   onToggleTablet: (force) => engine.toggleTablet(force),
   onSelectCamera: (camId) => engine.selectCamera(camId),
+  onSaleritoCrank: (deltaRad) => engine.windSaleritoByCrank(deltaRad),
+  onSaleritoHold: (holding) => engine.setSaleritoHold(holding),
+  onSkipSaleritoTutorial: () => engine.skipSaleritoTutorial(),
   onEdgeTurn: (dir) => engine.setEdgeTurn(dir),
   onHangup: () => engine.hangUpPhone(),
   onRetry: () => {
@@ -122,6 +127,11 @@ const engine = new GameEngine(canvas, {
   onPhoneState: (visible, ringing) => ui.setPhoneState(visible, ringing),
   onSubtitle: (text) => ui.setSubtitle(text),
   onAudioCue: (text) => ui.setAudioCue(text),
+  onSaleritoUpdate: (snap, meta) => ui.updateSalerito(snap, meta),
+  onSaleritoPop: () => ui.spawnPopcornPop(),
+  onSaleritoTutorialDone: () => {
+    save = markSaleritoTutorialSeen();
+  },
 });
 
 // Atajos globales (pantalla completa y silencio)
@@ -150,6 +160,7 @@ try {
 
 ui.syncSettings(settings);
 ui.syncSave(save);
+engine.setSaleritoTutorialSeen(save.saleritoTutorialSeen);
 engine.applySettings(settings);
 ui.setMode('warning');
 engine.start();

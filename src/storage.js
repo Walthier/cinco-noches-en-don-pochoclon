@@ -2,6 +2,8 @@
  * Persistencia de progreso y ajustes en localStorage.
  */
 
+import { SALERITO_CONFIG } from './config/salerito.js';
+
 const SAVE_KEY = 'donPochoclon_save_v1';
 const SETTINGS_KEY = 'donPochoclon_settings_v1';
 
@@ -11,6 +13,7 @@ export const DEFAULT_SAVE = {
   hasStarted: false,
   customUnlocked: false,
   beat2020: false,
+  saleritoTutorialSeen: false,
 };
 
 export const DEFAULT_SETTINGS = {
@@ -21,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   reduceFlicker: false,
   subtitles: true,
   explicitSubtitles: false,
+  saleritoHoldMode: SALERITO_CONFIG.defaultHoldMode,
 };
 
 export function loadSave() {
@@ -36,6 +40,7 @@ export function loadSave() {
       hasStarted: Boolean(parsed.hasStarted) || highest > 0,
       customUnlocked: Boolean(parsed.customUnlocked) || highest >= 5,
       beat2020: Boolean(parsed.beat2020),
+      saleritoTutorialSeen: Boolean(parsed.saleritoTutorialSeen),
     };
   } catch {
     return { ...DEFAULT_SAVE };
@@ -61,7 +66,14 @@ export function startNewCampaign() {
     highestCompleted: prev.highestCompleted,
     customUnlocked: prev.customUnlocked,
     beat2020: prev.beat2020,
+    saleritoTutorialSeen: prev.saleritoTutorialSeen,
   });
+}
+
+export function markSaleritoTutorialSeen() {
+  const prev = loadSave();
+  if (prev.saleritoTutorialSeen) return prev;
+  return writeSave({ ...prev, saleritoTutorialSeen: true });
 }
 
 export function recordNightComplete(nightNumber, isCustom = false, customLevels = null) {
@@ -72,7 +84,8 @@ export function recordNightComplete(nightNumber, isCustom = false, customLevels 
       customLevels.pollo === 20 &&
       customLevels.cono === 20 &&
       customLevels.cheddar === 20 &&
-      customLevels.cascaron === 20;
+      customLevels.cascaron === 20 &&
+      (customLevels.salerito === undefined || customLevels.salerito === 20);
     return writeSave({
       ...prev,
       beat2020: prev.beat2020 || Boolean(all20),
@@ -106,6 +119,10 @@ export function loadSettings() {
       reduceFlicker: Boolean(p.reduceFlicker),
       subtitles: p.subtitles === undefined ? true : Boolean(p.subtitles),
       explicitSubtitles: Boolean(p.explicitSubtitles),
+      saleritoHoldMode:
+        p.saleritoHoldMode === undefined
+          ? SALERITO_CONFIG.defaultHoldMode
+          : Boolean(p.saleritoHoldMode),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

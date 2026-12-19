@@ -3,16 +3,27 @@
  * ajustes, minimapa de cámaras, subtítulos, 6 AM, Game Over y toasts.
  */
 
-import { ANIMATRONICS, ANIMATRONIC_IDS, CAMERA_MAP_VIEWBOX, CUSTOM_NIGHT_PRESETS, ROOMS, ROOM_BY_ID } from './data.js';
+import {
+  ALL_ANIMATRONIC_IDS,
+  ANIMATRONICS,
+  CAMERA_MAP_VIEWBOX,
+  CUSTOM_NIGHT_PRESETS,
+  ROOMS,
+  ROOM_BY_ID,
+  SALERITO_CONFIG,
+} from './data.js';
 
 export class UIController {
   constructor(actions) {
     this.actions = actions;
     this.toastTimer = null;
     this.camButtons = {};
-    this.customLevels = { pollo: 8, cono: 8, cheddar: 6, cascaron: 6 };
+    this.customLevels = { pollo: 8, cono: 8, cheddar: 6, cascaron: 6, salerito: 6 };
+    this.customSaleritoDrain = SALERITO_CONFIG.customDrainDefault;
     this.customSliders = {};
+    this.customDrainCtrl = null;
     this.winTimer = null;
+    this.crankDrag = null;
 
     this.el = {
       screenWarning: document.getElementById('screen-warning'),
@@ -42,6 +53,7 @@ export class UIController {
       btnCloseCustom: document.getElementById('btn-close-custom'),
       customPresets: document.getElementById('custom-presets'),
       customSlidersWrap: document.getElementById('custom-sliders'),
+      customExtraWrap: document.getElementById('custom-extra'),
       btnStartCustom: document.getElementById('btn-start-custom'),
 
       btnCloseSettings: document.getElementById('btn-close-settings'),
@@ -57,6 +69,7 @@ export class UIController {
       setFlicker: document.getElementById('set-flicker'),
       setSubtitles: document.getElementById('set-subtitles'),
       setExplicitSubtitles: document.getElementById('set-explicit-subtitles'),
+      setSaleritoHold: document.getElementById('set-salerito-hold'),
 
       btnHudMute: document.getElementById('btn-hud-mute'),
       btnHudFs: document.getElementById('btn-hud-fs'),
@@ -77,6 +90,20 @@ export class UIController {
       btnTabletStrip: document.getElementById('btn-tablet-strip'),
       tabletStripLabel: document.getElementById('tablet-strip-label'),
 
+      saleritoTutorial: document.getElementById('salerito-tutorial'),
+      saleritoTutorialText: document.getElementById('salerito-tutorial-text'),
+      btnSkipTutorial: document.getElementById('btn-skip-tutorial'),
+      saleritoPanel: document.getElementById('salerito-panel'),
+      saleritoPopFx: document.getElementById('salerito-pop-fx'),
+      saleritoPopcornGroup: document.getElementById('salerito-popcorn-group'),
+      saleritoPct: document.getElementById('salerito-pct'),
+      saleritoStatus: document.getElementById('salerito-status'),
+      saleritoCrankWrap: document.getElementById('salerito-crank-wrap'),
+      saleritoCrank: document.getElementById('salerito-crank'),
+      saleritoCrankArm: document.getElementById('salerito-crank-arm'),
+      saleritoHoldWrap: document.getElementById('salerito-hold-wrap'),
+      btnSaleritoHold: document.getElementById('btn-salerito-hold'),
+
       introNight: document.getElementById('intro-night'),
       introSub: document.getElementById('intro-sub'),
 
@@ -94,7 +121,21 @@ export class UIController {
 
     this._buildCameraMap();
     this._buildCustomNight();
+    this._applySaleritoTheme();
     this._bindEvents();
+  }
+
+  _applySaleritoTheme() {
+    const p = this.el.saleritoPanel;
+    const c = SALERITO_CONFIG.bucketColors;
+    if (!p || !c) return;
+    p.style.setProperty('--sal-stripe-a', c.stripeA);
+    p.style.setProperty('--sal-stripe-b', c.stripeB);
+    p.style.setProperty('--sal-rim', c.rim);
+    p.style.setProperty('--sal-pop-a', c.popcornA);
+    p.style.setProperty('--sal-pop-b', c.popcornB);
+    p.style.setProperty('--sal-warn', c.warning);
+    p.style.setProperty('--sal-danger', c.danger);
   }
 
   _buildCameraMap() {
@@ -146,6 +187,7 @@ export class UIController {
       btn.textContent = preset.name;
       btn.addEventListener('click', () => {
         this.customLevels = { ...preset.levels };
+        this.customSaleritoDrain = preset.saleritoDrain ?? SALERITO_CONFIG.customDrainDefault;
         this._syncCustomSliders();
         this.actions.onUiClick();
       });
@@ -153,17 +195,18 @@ export class UIController {
     });
 
     this.el.customSlidersWrap.innerHTML = '';
-    ANIMATRONIC_IDS.forEach((id) => {
+    ALL_ANIMATRONIC_IDS.forEach((id) => {
       const a = ANIMATRONICS[id];
+      const val = this.customLevels[id] ?? 0;
       const card = document.createElement('div');
       card.className = 'slider-card';
       card.innerHTML = `
         <div class="slider-card-head">
           <span style="color:${a.accent}">${a.name}</span>
-          <output id="custom-out-${id}">${this.customLevels[id]}</output>
+          <output id="custom-out-${id}">${val}</output>
         </div>
         <p class="slider-role">${a.role}</p>
-        <input type="range" id="custom-rng-${id}" min="0" max="20" value="${this.customLevels[id]}" aria-label="Nivel de ${a.name}">
+        <input type="range" id="custom-rng-${id}" min="0" max="20" value="${val}" aria-label="Nivel de ${a.name}">
       `;
       this.el.customSlidersWrap.appendChild(card);
       const input = card.querySelector('input');
@@ -174,15 +217,49 @@ export class UIController {
       });
       this.customSliders[id] = { input, output };
     });
+
+    // Slider dedicado para velocidad de desgaste de Salerito en Noche personalizada
+    if (this.el.customExtraWrap) {
+      this.el.customExtraWrap.innerHTML = `
+        <div class="slider-card">
+          <div class="slider-card-head">
+            <span style="color:${SALERITO_CONFIG.accent}">Velocidad de desgaste (${SALERITO_CONFIG.name})</span>
+            <output id="custom-out-salerito-drain">${this.customSaleritoDrain.toFixed(1)}x</output>
+          </div>
+          <p class="slider-role">Controla qué tan rápido se vacía el balde de pochoclos en CAM 07</p>
+          <input
+            type="range"
+            id="custom-rng-salerito-drain"
+            min="${SALERITO_CONFIG.customDrainMin}"
+            max="${SALERITO_CONFIG.customDrainMax}"
+            step="${SALERITO_CONFIG.customDrainStep}"
+            value="${this.customSaleritoDrain}"
+            aria-label="Velocidad de desgaste de ${SALERITO_CONFIG.name}"
+          >
+        </div>
+      `;
+      const input = this.el.customExtraWrap.querySelector('input');
+      const output = this.el.customExtraWrap.querySelector('output');
+      input.addEventListener('input', () => {
+        this.customSaleritoDrain = Number(input.value);
+        output.textContent = `${this.customSaleritoDrain.toFixed(1)}x`;
+      });
+      this.customDrainCtrl = { input, output };
+    }
   }
 
   _syncCustomSliders() {
-    ANIMATRONIC_IDS.forEach((id) => {
+    ALL_ANIMATRONIC_IDS.forEach((id) => {
       const s = this.customSliders[id];
       if (!s) return;
-      s.input.value = String(this.customLevels[id]);
-      s.output.textContent = String(this.customLevels[id]);
+      const val = this.customLevels[id] ?? 0;
+      s.input.value = String(val);
+      s.output.textContent = String(val);
     });
+    if (this.customDrainCtrl) {
+      this.customDrainCtrl.input.value = String(this.customSaleritoDrain);
+      this.customDrainCtrl.output.textContent = `${this.customSaleritoDrain.toFixed(1)}x`;
+    }
   }
 
   _bindEvents() {
@@ -212,7 +289,7 @@ export class UIController {
     });
     e.btnStartCustom.addEventListener('click', () => {
       e.modalCustom.hidden = true;
-      this.actions.onStartCustom({ ...this.customLevels });
+      this.actions.onStartCustom({ ...this.customLevels }, { saleritoDrain: this.customSaleritoDrain });
     });
 
     e.btnOpenSettings.addEventListener('click', () => {
@@ -243,6 +320,7 @@ export class UIController {
         reduceFlicker: e.setFlicker.checked,
         subtitles: e.setSubtitles.checked,
         explicitSubtitles: e.setExplicitSubtitles.checked,
+        saleritoHoldMode: e.setSaleritoHold.checked,
       });
     };
     [
@@ -253,6 +331,7 @@ export class UIController {
       e.setFlicker,
       e.setSubtitles,
       e.setExplicitSubtitles,
+      e.setSaleritoHold,
     ].forEach((ctrl) => {
       ctrl.addEventListener('input', emitSettings);
       ctrl.addEventListener('change', emitSettings);
@@ -327,6 +406,75 @@ export class UIController {
     e.btnGoMenu.addEventListener('click', () => this.actions.onBackToMenu());
     e.btnWinMenu.addEventListener('click', () => this.actions.onBackToMenu());
     e.btnWinNext.addEventListener('click', () => this.actions.onNextNight());
+
+    // Salerito: saltar tutorial
+    e.btnSkipTutorial?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      this.actions.onSkipSaleritoTutorial?.();
+    });
+
+    // Salerito: manivela circular (arrastrar mouse o dedo en círculos sin cerrar la tablet)
+    if (e.saleritoPanel) {
+      e.saleritoPanel.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    }
+    if (e.saleritoCrank) {
+      const getAngle = (ev) => {
+        const rect = e.saleritoCrank.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        return Math.atan2(ev.clientY - cy, ev.clientX - cx);
+      };
+      e.saleritoCrank.addEventListener('pointerdown', (ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        this.crankDrag = { id: ev.pointerId, lastAngle: getAngle(ev) };
+        e.saleritoCrank.setPointerCapture?.(ev.pointerId);
+      });
+      e.saleritoCrank.addEventListener('pointermove', (ev) => {
+        if (!this.crankDrag || ev.pointerId !== this.crankDrag.id) return;
+        ev.stopPropagation();
+        const angle = getAngle(ev);
+        const raw = angle - this.crankDrag.lastAngle;
+        const delta = Math.atan2(Math.sin(raw), Math.cos(raw));
+        this.crankDrag.lastAngle = angle;
+        if (Math.abs(delta) > 0.015) {
+          this.actions.onSaleritoCrank?.(delta);
+        }
+      });
+      const endCrank = (ev) => {
+        if (this.crankDrag && ev.pointerId === this.crankDrag.id) {
+          this.crankDrag = null;
+        }
+      };
+      e.saleritoCrank.addEventListener('pointerup', endCrank);
+      e.saleritoCrank.addEventListener('pointercancel', endCrank);
+      e.saleritoCrank.addEventListener('keydown', (ev) => {
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          this.actions.onSaleritoCrank?.(0.75);
+        } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          this.actions.onSaleritoCrank?.(-0.75);
+        }
+      });
+    }
+
+    // Salerito: botón alternativo de accesibilidad (mantener presionado)
+    if (e.btnSaleritoHold) {
+      e.btnSaleritoHold.addEventListener('pointerdown', (ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        e.btnSaleritoHold.setPointerCapture?.(ev.pointerId);
+        this.actions.onSaleritoHold?.(true);
+      });
+      const stopHold = (ev) => {
+        ev.stopPropagation();
+        this.actions.onSaleritoHold?.(false);
+      };
+      e.btnSaleritoHold.addEventListener('pointerup', stopHold);
+      e.btnSaleritoHold.addEventListener('pointercancel', stopHold);
+      e.btnSaleritoHold.addEventListener('pointerleave', stopHold);
+    }
   }
 
   syncSettings(settings) {
@@ -345,6 +493,9 @@ export class UIController {
     e.setFlicker.checked = Boolean(settings.reduceFlicker);
     e.setSubtitles.checked = Boolean(settings.subtitles);
     e.setExplicitSubtitles.checked = Boolean(settings.explicitSubtitles);
+    if (e.setSaleritoHold) {
+      e.setSaleritoHold.checked = Boolean(settings.saleritoHoldMode);
+    }
 
     e.btnMenuMute.setAttribute('aria-pressed', String(settings.muted));
     e.btnMenuMute.textContent = settings.muted ? '🔇 Silencio' : '🔊 Audio';
@@ -489,6 +640,83 @@ export class UIController {
   setAudioCue(text) {
     this.el.audioCue.hidden = !text;
     this.el.audioCue.textContent = text;
+  }
+
+  updateSalerito(snap, { isTabletOpen = false, activeCam = 'cam1', holdMode = false, tutorialActive = false } = {}) {
+    const e = this.el;
+    const isCam7 = activeCam === SALERITO_CONFIG.cameraId;
+    const showPanel = Boolean(snap?.active && isTabletOpen && isCam7);
+
+    if (e.saleritoPanel) {
+      e.saleritoPanel.hidden = !showPanel;
+      e.saleritoPanel.classList.toggle('is-warning', Boolean(snap?.isLow));
+      e.saleritoPanel.classList.toggle('is-danger', Boolean(snap?.isDanger));
+    }
+
+    if (snap?.active) {
+      const pct = Math.round(snap.meter);
+      if (e.saleritoPct) e.saleritoPct.textContent = `${pct}%`;
+      if (e.saleritoPopcornGroup) {
+        // Sube el montón de pochoclos desde el fondo del balde (68px) hasta rebosar (0px)
+        const offsetY = (1 - snap.meter / 100) * 68;
+        e.saleritoPopcornGroup.setAttribute('transform', `translate(0, ${offsetY.toFixed(1)})`);
+      }
+      if (e.saleritoStatus) {
+        if (snap.state === 'walking') {
+          e.saleritoStatus.textContent = `¡Salió! Dale cuerda (~${Math.ceil(snap.walkRemaining)}s)`;
+        } else if (snap.isLow) {
+          e.saleritoStatus.textContent = '¡Casi vacío!';
+        } else {
+          e.saleritoStatus.textContent = 'En la pochoclera';
+        }
+      }
+      if (e.saleritoCrankArm) {
+        e.saleritoCrankArm.style.transform = `rotate(${snap.crankAngle.toFixed(3)}rad)`;
+      }
+      if (e.saleritoCrank) {
+        e.saleritoCrank.setAttribute('aria-valuenow', String(pct));
+        e.saleritoCrank.classList.toggle('is-tutorial-focus', Boolean(tutorialActive && showPanel && !holdMode));
+      }
+      if (e.saleritoCrankWrap) e.saleritoCrankWrap.hidden = Boolean(holdMode);
+      if (e.saleritoHoldWrap) e.saleritoHoldWrap.hidden = !holdMode;
+      if (e.btnSaleritoHold) {
+        e.btnSaleritoHold.classList.toggle('is-tutorial-focus', Boolean(tutorialActive && showPanel && holdMode));
+      }
+    }
+
+    // Indicador en el botón CAM 07 del minimapa
+    const cam7Btn = this.camButtons[SALERITO_CONFIG.cameraId];
+    if (cam7Btn) {
+      cam7Btn.classList.toggle('is-salerito-warn', Boolean(snap?.isLow));
+      cam7Btn.classList.toggle('is-salerito-danger', Boolean(snap?.isDanger));
+      cam7Btn.classList.toggle('is-tutorial-focus', Boolean(tutorialActive && isTabletOpen && !isCam7));
+    }
+
+    // Tutorial breve de 5 s la primera vez que aparece Salerito
+    if (e.saleritoTutorial) {
+      e.saleritoTutorial.hidden = !tutorialActive;
+      if (tutorialActive && e.saleritoTutorialText) {
+        e.saleritoTutorialText.textContent = holdMode
+          ? `Abrí CAM 07 y mantené presionado el botón (o Espacio) para mantener lleno el balde de ${SALERITO_CONFIG.name}.`
+          : `Abrí CAM 07 y girá la manivela en círculos para mantener lleno el balde de ${SALERITO_CONFIG.name}.`;
+      }
+    }
+  }
+
+  spawnPopcornPop() {
+    const fx = this.el.saleritoPopFx;
+    if (!fx || this.el.saleritoPanel?.hidden) return;
+    if (fx.childElementCount > 14) {
+      fx.firstElementChild?.remove();
+    }
+    const puff = document.createElement('span');
+    puff.className = 'popcorn-puff';
+    const px = Math.round((Math.random() - 0.5) * 64);
+    const py = -Math.round(24 + Math.random() * 34);
+    puff.style.setProperty('--px', `${px}px`);
+    puff.style.setProperty('--py', `${py}px`);
+    fx.appendChild(puff);
+    window.setTimeout(() => puff.remove(), 620);
   }
 
   showToast(message, durationMs = 5200) {

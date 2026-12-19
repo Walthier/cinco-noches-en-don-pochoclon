@@ -6,8 +6,18 @@
 
 import { CHEDDAR_CONFIG, CHEDDAR_NAME } from './config/cheddar.js';
 import { CAMERA_MAP_VIEWBOX, ROOMS, ROOM_BY_ID, ROOM_COUNT } from './config/rooms.js';
+import { SALERITO_CONFIG, SALERITO_NAME } from './config/salerito.js';
 
-export { CAMERA_MAP_VIEWBOX, CHEDDAR_CONFIG, CHEDDAR_NAME, ROOMS, ROOM_BY_ID, ROOM_COUNT };
+export {
+  CAMERA_MAP_VIEWBOX,
+  CHEDDAR_CONFIG,
+  CHEDDAR_NAME,
+  ROOMS,
+  ROOM_BY_ID,
+  ROOM_COUNT,
+  SALERITO_CONFIG,
+  SALERITO_NAME,
+};
 
 export const GAME_CONFIG = {
   SECONDS_PER_HOUR: 70, // 70 s por hora -> 7 minutos totales (12 AM a 6 AM)
@@ -30,7 +40,10 @@ export const GAME_CONFIG = {
   JUMPSCARE_DURATION: 1.45,
 };
 
+// Mascotas que recorren salas y atacan por puertas
 export const ANIMATRONIC_IDS = ['pollo', 'cono', 'cheddar', 'cascaron'];
+// Todas las mascotas configurables en la Noche personalizada (incluye a Salerito como amenaza pasiva)
+export const ALL_ANIMATRONIC_IDS = ['pollo', 'cono', 'cheddar', 'cascaron', 'salerito'];
 
 export const ANIMATRONICS = {
   pollo: {
@@ -167,6 +180,7 @@ export const ANIMATRONICS = {
     basePatience: 6.2,
     minPatience: 3.8,
   },
+  salerito: SALERITO_CONFIG,
 };
 
 /**
@@ -180,7 +194,7 @@ export const NIGHTS = [
     subtitle: 'Turno de prueba',
     graceSeconds: 14,
     powerMultiplier: 0.9,
-    levels: { pollo: 3, cono: 0, cheddar: 0, cascaron: 0 },
+    levels: { pollo: 3, cono: 0, cheddar: 0, cascaron: 0, salerito: 0 },
     hourBoost: {
       2: { pollo: 1 },
       3: { cono: 2 },
@@ -190,10 +204,11 @@ export const NIGHTS = [
   {
     number: 2,
     label: 'Noche 2',
-    subtitle: 'Doble vigilancia',
+    subtitle: 'La pochoclera del mostrador',
     graceSeconds: 10,
     powerMultiplier: 0.96,
-    levels: { pollo: 4, cono: 3, cheddar: 0, cascaron: 0 },
+    saleritoDrainMult: SALERITO_CONFIG.night2DrainMultiplier,
+    levels: { pollo: 4, cono: 3, cheddar: 0, cascaron: 0, salerito: 3 },
     hourBoost: {
       2: { cono: 1 },
       4: { pollo: 1, cono: 1 },
@@ -205,7 +220,8 @@ export const NIGHTS = [
     subtitle: 'Salsa hirviendo',
     graceSeconds: 9,
     powerMultiplier: 1.0,
-    levels: { pollo: 6, cono: 5, cheddar: 5, cascaron: 0 },
+    saleritoDrainMult: 1.0,
+    levels: { pollo: 6, cono: 5, cheddar: 5, cascaron: 0, salerito: 5 },
     hourBoost: {
       2: { cheddar: 1 },
       4: { pollo: 1, cono: 1, cheddar: 1 },
@@ -217,10 +233,11 @@ export const NIGHTS = [
     subtitle: 'Fallas eléctricas',
     graceSeconds: 8,
     powerMultiplier: 1.03,
-    levels: { pollo: 9, cono: 9, cheddar: 8, cascaron: 8 },
+    saleritoDrainMult: 1.05,
+    levels: { pollo: 8, cono: 8, cheddar: 7, cascaron: 7, salerito: 7 },
     hourBoost: {
       2: { pollo: 1, cono: 1 },
-      4: { cheddar: 1, cascaron: 2 },
+      4: { cheddar: 1, cascaron: 2, salerito: 1 },
     },
   },
   {
@@ -229,19 +246,20 @@ export const NIGHTS = [
     subtitle: 'Último turno',
     graceSeconds: 7,
     powerMultiplier: 1.06,
-    levels: { pollo: 12, cono: 12, cheddar: 11, cascaron: 12 },
+    saleritoDrainMult: 1.12,
+    levels: { pollo: 10, cono: 10, cheddar: 9, cascaron: 9, salerito: 10 },
     hourBoost: {
-      2: { cascaron: 1, cheddar: 1 },
-      4: { pollo: 2, cono: 2 },
+      2: { cascaron: 1, cheddar: 1, salerito: 1 },
+      4: { pollo: 2, cono: 2, salerito: 1 },
     },
   },
 ];
 
 export const CUSTOM_NIGHT_PRESETS = [
-  { name: 'Equilibrada', levels: { pollo: 8, cono: 8, cheddar: 6, cascaron: 6 } },
-  { name: 'Dobles pasos', levels: { pollo: 16, cono: 16, cheddar: 0, cascaron: 0 } },
-  { name: 'No parpadees', levels: { pollo: 4, cono: 4, cheddar: 15, cascaron: 18 } },
-  { name: 'Caos 20/20', levels: { pollo: 20, cono: 20, cheddar: 20, cascaron: 20 } },
+  { name: 'Equilibrada', levels: { pollo: 8, cono: 8, cheddar: 6, cascaron: 6, salerito: 6 }, saleritoDrain: 1.0 },
+  { name: 'Dobles pasos', levels: { pollo: 16, cono: 16, cheddar: 0, cascaron: 0, salerito: 0 }, saleritoDrain: 1.0 },
+  { name: 'Feria y cocina', levels: { pollo: 4, cono: 4, cheddar: 14, cascaron: 6, salerito: 16 }, saleritoDrain: 1.3 },
+  { name: 'Caos 20/20', levels: { pollo: 20, cono: 20, cheddar: 20, cascaron: 20, salerito: 20 }, saleritoDrain: 1.5 },
 ];
 
 /**
@@ -261,18 +279,16 @@ export const PHONE_CALLS = {
   ],
   2: [
     { start: 0.4, dur: 3.8, text: '¿Hola? ¡Bien ahí! Pasaste la primera noche.' },
-    { start: 4.5, dur: 4.8, text: 'Ahora se pone un poco más movido: el dispensador de la cocina suele activarse a partir de la 1.' },
-    { start: 9.6, dur: 5.0, text: 'Le decíamos Cheddar. Esa cosa se mete por los conductos hacia el comedor y los pasillos.' },
-    { start: 14.9, dur: 4.8, text: 'La buena noticia es que es tímido: si lo encontrás y lo mirás por la cámara, se esconde y vuelve atrás.' },
-    { start: 20.0, dur: 5.0, text: 'Eso sí, la CAM 03 de la cocina pierde la señal cada tanto. No te confíes y escuchá los conductos.' },
-    { start: 25.3, dur: 3.8, text: 'Cuidá la batería y nos escuchamos mañana.' },
+    { start: 4.5, dur: 5.0, text: 'Esta noche además de Don Pollo y Cono se activa la pochoclera del mostrador en CAM 07.' },
+    { start: 9.8, dur: 5.2, text: 'Adentro vive Salerito, una marioneta con forma de salero. Girá la manivela en CAM 07 para llenar el balde.' },
+    { start: 15.3, dur: 5.0, text: 'Darle cuerda no gasta energía extra. Si la melodía de feria se corta, corré a CAM 07 antes de que llegue.' },
+    { start: 20.6, dur: 4.0, text: 'Hoy baja despacio para que le agarres la mano. ¡Suerte!' },
   ],
   3: [
     { start: 0.4, dur: 4.0, text: '¿Hola? Che... escuchame bien esta noche.' },
-    { start: 4.7, dur: 5.0, text: 'En el depósito de maíz, CAM 04, hay un prototipo viejo que nunca llegó a estrenarse.' },
-    { start: 10.0, dur: 4.8, text: 'Está todo agrietado. Los técnicos lo llamaban El Cascarón y siempre me dio mala espina.' },
-    { start: 15.1, dur: 5.2, text: 'Solo parece moverse cuando dejás de mirarlo. Si lo chequeás cada tanto en la cámara, se queda quieto.' },
-    { start: 20.6, dur: 4.8, text: 'Si escuchás una risa lejana, ya está muy cerca de alguna puerta. No bajes la guardia.' },
+    { start: 4.7, dur: 5.0, text: 'Se despertó Cheddar en la cocina. Vas a escuchar burbujeo y chisporroteo cada vez más fuerte al acercarse.' },
+    { start: 10.0, dur: 5.2, text: 'Puede venir por cualquiera de las dos puertas. Cuando lo oigas ahí, mantené la luz de ese lado 2 segundos.' },
+    { start: 15.5, dur: 5.0, text: 'Si cerrás la puerta contra Cheddar, la golpea con fuerza y te gasta energía extra. Y no te olvides de CAM 07.' },
   ],
   4: [
     { start: 0.4, dur: 3.8, text: '¿Hola?... *kshhh*... Perdón, la línea está andando horrible.' },

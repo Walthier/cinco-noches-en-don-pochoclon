@@ -404,7 +404,7 @@ export function drawCam6PasilloDer(ctx, w, h, t, present, reduceFlicker) {
  * CAM 07 — Mostrador y pochoclera (placeholder fijo; sede de Salerito en Parte 4).
  * TODO: reemplazar por arte final en public/img/rooms/cam7-mostrador.png
  */
-export function drawCam7Mostrador(ctx, w, h, t, present, reduceFlicker) {
+export function drawCam7Mostrador(ctx, w, h, t, present, reduceFlicker, extraState = null) {
   ctx.fillStyle = '#0f1213';
   ctx.fillRect(0, 0, w, h);
 
@@ -448,14 +448,53 @@ export function drawCam7Mostrador(ctx, w, h, t, present, reduceFlicker) {
   // Vidrio interior de la pochoclera
   ctx.fillStyle = 'rgba(24, 34, 32, 0.78)';
   ctx.fillRect(px + pw * 0.09, py + ph * 0.16, pw * 0.82, ph * 0.66);
-  // Tapa roja a rayas de la máquina
+  // Tapa roja a rayas de la máquina (se abre si Salerito asoma o salió)
+  const sal = extraState?.salerito;
+  const lidTilt = sal?.active
+    ? sal.state === 'walking'
+      ? -0.45
+      : sal.state === 'peeking'
+      ? -0.14
+      : 0
+    : 0;
+
+  ctx.save();
+  ctx.translate(px - 4, py - 6);
+  ctx.rotate(lidTilt);
   ctx.fillStyle = '#5c1820';
-  ctx.fillRect(px - 4, py - 6, pw + 8, ph * 0.16);
-  // Montículo tenue de pochoclos adentro
-  ctx.fillStyle = 'rgba(217, 178, 102, 0.35)';
+  ctx.fillRect(0, 0, pw + 8, ph * 0.16);
+  ctx.restore();
+
+  // Montículo tenue de pochoclos adentro (sube según el medidor de Salerito)
+  const fillRatio = sal?.active ? Math.max(0.08, sal.meter / 100) : 0.55;
+  ctx.fillStyle = 'rgba(217, 178, 102, 0.42)';
   ctx.beginPath();
-  ctx.ellipse(px + pw * 0.5, py + ph * 0.76, pw * 0.34, ph * 0.12, 0, Math.PI, 0);
+  ctx.ellipse(
+    px + pw * 0.5,
+    py + ph * (0.8 - fillRatio * 0.12),
+    pw * 0.34,
+    ph * (0.08 + fillRatio * 0.14),
+    0,
+    Math.PI,
+    0
+  );
   ctx.fill();
+
+  // Silueta placeholder de Salerito dentro / asomándose de la pochoclera
+  if (sal?.active && sal.state !== 'walking') {
+    ctx.save();
+    ctx.globalAlpha = sal.state === 'peeking' ? 0.92 : 0.36;
+    const peekOffset = sal.state === 'peeking' ? ph * 0.26 : ph * 0.68;
+    drawCharacter(ctx, 'salerito', {
+      x: px + pw * 0.5,
+      y: py + ph * 0.8 + peekOffset * 0.35,
+      scale: Math.min(pw / 150, ph / 190) * (sal.state === 'peeking' ? 0.95 : 0.72),
+      t: 0,
+      silhouette: true,
+      glowEyes: sal.state === 'peeking',
+    });
+    ctx.restore();
+  }
 
   // Caja registradora vieja a la derecha
   ctx.fillStyle = '#262b30';
@@ -623,7 +662,18 @@ const ROOM_DRAWERS = {
 /**
  * Dibuja la pantalla completa de la cámara activa con efecto CCTV, estática y falla de señal.
  */
-export function drawCameraFeed(ctx, w, h, camId, t, present, camState, reduceFlicker, frameTick) {
+export function drawCameraFeed(
+  ctx,
+  w,
+  h,
+  camId,
+  t,
+  present,
+  camState,
+  reduceFlicker,
+  frameTick,
+  extraState = null
+) {
   const isGlitched = camId === 'cam3' && camState.cam3Down;
 
   if (isGlitched) {
@@ -652,7 +702,7 @@ export function drawCameraFeed(ctx, w, h, camId, t, present, camState, reduceFli
     ctx.save();
     const drawer = ROOM_DRAWERS[camId] || drawCam1Escenario;
     // Se pasa tiempo fijo (0) para mantener la toma quieta como cámara de seguridad fija
-    drawer(ctx, w, h, 0, present, true);
+    drawer(ctx, w, h, 0, present, true, extraState);
     ctx.restore();
 
     // Tinte frío CCTV de visión nocturna

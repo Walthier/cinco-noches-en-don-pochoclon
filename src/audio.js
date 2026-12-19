@@ -5,6 +5,8 @@
  * original de apagón, susto final con compresor de seguridad y campana de las 6 AM.
  */
 
+import { SALERITO_CONFIG } from './config/salerito.js';
+
 class HorrorAudio {
   constructor() {
     this.ctx = null;
@@ -18,6 +20,10 @@ class HorrorAudio {
     this.lightBuzzNode = null;
     this.musicTimer = null;
     this.musicStep = 0;
+
+    // Estado de la melodía original de feria de Salerito
+    this.saleritoAccum = 0;
+    this.saleritoStep = 0;
 
     this.settings = {
       masterVolume: 0.85,
@@ -720,6 +726,146 @@ class HorrorAudio {
     }
   }
 
+  resetSaleritoMusic() {
+    this.saleritoAccum = 0;
+    this.saleritoStep = 0;
+  }
+
+  /**
+   * Sonido corto de "pop" de pochoclo generado por código al girar la manivela.
+   */
+  playPopcornPop() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    const base = 240 + Math.random() * 140;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 2.4, now + 0.018);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.055);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.14, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.062);
+    osc.connect(g);
+    this._connectPanned(g, this.sfx, -0.25 + (Math.random() - 0.5) * 0.2);
+    osc.start(now);
+    osc.stop(now + 0.07);
+
+    // Chispazo breve de cáscara al explotar
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1900 + Math.random() * 800;
+    bp.Q.value = 3.0;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.07, now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+    src.connect(bp);
+    bp.connect(ng);
+    this._connectPanned(ng, this.sfx, -0.25);
+    src.start(now);
+    src.stop(now + 0.038);
+  }
+
+  /**
+   * Campanita corta opcional cuando el balde de pochoclos se llena al 100%.
+   */
+  playSaleritoFullBell() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [1046.5, 1567.98].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(i === 0 ? 0.13 : 0.06, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+      osc.connect(g);
+      this._connectPanned(g, this.sfx, -0.25);
+      osc.start(now);
+      osc.stop(now + 0.38);
+    });
+  }
+
+  /**
+   * Melodía corta y original de feria (6-8 notas) para Salerito.
+   * Suena suave cuando el medidor está alto, se vuelve más lenta y desafinada al bajar,
+   * y se detiene al llegar a 0 (pausa = señal de peligro).
+   */
+  updateSaleritoMusic(dt, { active = false, meter = 100, viewingCam7 = false, playing = false } = {}) {
+    if (!active || !playing || meter <= 0 || !this.ctx) {
+      return;
+    }
+    const notes = SALERITO_CONFIG.melodyNotes;
+    if (!notes || notes.length === 0) return;
+
+    const norm = Math.max(0, Math.min(1, meter / 100));
+    // Por encima del 55% va a velocidad normal; por debajo se ralentiza progresivamente
+    const slowT = norm >= 0.55 ? 0 : (0.55 - norm) / 0.55;
+    const intervalSec =
+      (SALERITO_CONFIG.melodyBaseIntervalMs +
+        (SALERITO_CONFIG.melodySlowIntervalMs - SALERITO_CONFIG.melodyBaseIntervalMs) *
+          slowT *
+          slowT) /
+      1000;
+
+    this.saleritoAccum += dt;
+    if (this.saleritoAccum < intervalSec) return;
+    this.saleritoAccum -= intervalSec;
+
+    const freq = notes[this.saleritoStep % notes.length];
+    this.saleritoStep += 1;
+    if (!freq || freq <= 0) return;
+
+    const now = this.ctx.currentTime;
+    // Desafinación progresiva al bajar el medidor + ligero vaivén orgánico
+    const detuneCents =
+      slowT * SALERITO_CONFIG.melodyMaxDetuneCents +
+      slowT * Math.sin(this.saleritoStep * 1.7) * 26;
+    const baseGain = viewingCam7 ? 0.072 : 0.026 + slowT * 0.018;
+    const noteDur = Math.min(0.68, intervalSec * 0.82);
+
+    const osc1 = this.ctx.createOscillator();
+    osc1.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, now);
+    osc1.detune.setValueAtTime(detuneCents, now);
+
+    const osc2 = this.ctx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2, now);
+    osc2.detune.setValueAtTime(detuneCents + 6, now);
+
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = viewingCam7 ? 2400 : 1250;
+
+    const g1 = this.ctx.createGain();
+    g1.gain.setValueAtTime(0.0001, now);
+    g1.gain.linearRampToValueAtTime(baseGain, now + 0.015);
+    g1.gain.exponentialRampToValueAtTime(0.0001, now + noteDur);
+
+    const g2 = this.ctx.createGain();
+    g2.gain.setValueAtTime(0.0001, now);
+    g2.gain.linearRampToValueAtTime(baseGain * 0.25, now + 0.015);
+    g2.gain.exponentialRampToValueAtTime(0.0001, now + noteDur * 0.75);
+
+    osc1.connect(g1);
+    osc2.connect(g2);
+    g1.connect(lp);
+    g2.connect(lp);
+    this._connectPanned(lp, this.sfx, -0.35);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + noteDur + 0.03);
+    osc2.stop(now + noteDur + 0.03);
+  }
+
   playJumpscare(whoId = 'pollo') {
     const ctx = this.unlock();
     if (!ctx) return;
@@ -728,7 +874,7 @@ class HorrorAudio {
     const now = ctx.currentTime;
     const dur = 1.25;
 
-    const pitchMap = { pollo: 1.0, cono: 1.18, cheddar: 0.84, cascaron: 1.32 };
+    const pitchMap = { pollo: 1.0, cono: 1.18, cheddar: 0.84, cascaron: 1.32, salerito: 1.24 };
     const mult = pitchMap[whoId] || 1.0;
 
     // Grito mecánico multicapa original (limitado por DynamicsCompressorNode)

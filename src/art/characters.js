@@ -641,6 +641,135 @@ export function drawElCascaron(ctx, opts = {}) {
   ctx.restore();
 }
 
+/**
+ * 5. SALERITO — Marioneta de hilos con forma de salero que vive en la pochoclera (CAM 07).
+ *    Placeholder (silueta simple estilizada).
+ *    TODO: reemplazar por arte final en public/img/characters/salerito.png
+ */
+export function drawSalerito(ctx, opts = {}) {
+  const {
+    x = 0,
+    y = 0,
+    scale = 1,
+    t = 0,
+    jawOpen = 0,
+    silhouette = false,
+    tilt = 0,
+    glowEyes = true,
+  } = opts;
+
+  const sway = Math.sin(t * 2.2) * 0.05;
+  const bodyFill = silhouette ? '#121216' : '#1b1d24';
+  const glassStroke = silhouette ? '#27272e' : '#94a3b8';
+  const capFill = silhouette ? '#1f2026' : '#64748b';
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.rotate(tilt + sway);
+
+  // Hilos finos de marioneta bajando desde la cruceta superior
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-42, -285);
+  ctx.lineTo(-48, -120);
+  ctx.moveTo(42, -285);
+  ctx.lineTo(48, -120);
+  ctx.moveTo(0, -295);
+  ctx.lineTo(0, -238);
+  ctx.stroke();
+
+  // Cruceta de madera superior
+  ctx.strokeStyle = '#5c3b24';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-46, -285);
+  ctx.lineTo(46, -285);
+  ctx.stroke();
+
+  // Piernas delgadas colgantes de marioneta
+  ctx.strokeStyle = '#14151a';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-16, -72);
+  ctx.lineTo(-22, -6);
+  ctx.moveTo(16, -72);
+  ctx.lineTo(22, -6);
+  ctx.stroke();
+
+  // Brazos articulados con hilos
+  [-1, 1].forEach((side) => {
+    ctx.strokeStyle = '#181920';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(side * 30, -155);
+    ctx.lineTo(side * 54, -126);
+    ctx.lineTo(side * 46, -84);
+    ctx.stroke();
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.arc(side * 54, -126, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Cuerpo de salero acanalado (silueta simple)
+  ctx.fillStyle = bodyFill;
+  ctx.beginPath();
+  ctx.moveTo(-30, -172);
+  ctx.lineTo(30, -172);
+  ctx.lineTo(38, -72);
+  ctx.lineTo(-38, -72);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = glassStroke;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Estrías verticales del frasco + "sal" tenue en el fondo
+  if (!silhouette) {
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.14)';
+    ctx.fillRect(-33, -102, 66, 28);
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.2)';
+    ctx.lineWidth = 1.4;
+    [-16, 0, 16].forEach((lx) => {
+      ctx.beginPath();
+      ctx.moveTo(lx * 0.85, -168);
+      ctx.lineTo(lx * 1.05, -76);
+      ctx.stroke();
+    });
+  }
+
+  // Cabeza: tapa metálica perforada de salero
+  ctx.fillStyle = capFill;
+  roundRect(ctx, -32, -236, 64, 64, 24);
+  ctx.fill();
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Agujeritos superiores de la tapa de salero
+  ctx.fillStyle = '#090a0e';
+  [-14, 0, 14, -7, 7].forEach((hx, i) => {
+    ctx.beginPath();
+    ctx.arc(hx, i < 3 ? -224 : -214, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Ojos de marioneta
+  drawEndoEye(ctx, -13, -198, 8.5, 'rgb(250,204,21)', 0, 0, glowEyes);
+  drawEndoEye(ctx, 13, -198, 8.5, 'rgb(250,204,21)', 0, 0, glowEyes);
+
+  // Sonrisa cosida de marioneta
+  ctx.fillStyle = '#060609';
+  ctx.beginPath();
+  ctx.ellipse(0, -182 + jawOpen * 5, 16, 4 + jawOpen * 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
 export function drawCharacter(ctx, id, opts) {
   switch (id) {
     case 'pollo':
@@ -651,6 +780,8 @@ export function drawCharacter(ctx, id, opts) {
       return drawCheddar(ctx, opts);
     case 'cascaron':
       return drawElCascaron(ctx, opts);
+    case 'salerito':
+      return drawSalerito(ctx, opts);
     default:
       return null;
   }
@@ -678,7 +809,8 @@ export function drawJumpscare(ctx, w, h, whoId, progress, reduceFlicker = false)
 
   const baseScale = Math.max(w, h) / 260;
   const sc = baseScale * (0.95 + ease * 1.15);
-  const headCenterOffset = whoId === 'cheddar' ? 160 : whoId === 'cascaron' ? 215 : 205;
+  const headCenterOffset =
+    whoId === 'cheddar' ? 160 : whoId === 'cascaron' ? 215 : whoId === 'salerito' ? 202 : 205;
 
   drawCharacter(ctx, whoId, {
     x: w * 0.5 + sx,
