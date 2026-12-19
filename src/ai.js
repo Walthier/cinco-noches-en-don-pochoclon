@@ -367,7 +367,9 @@ export class AnimatronicAI {
 
         let choices = def.transitions[e.room];
         if (id === 'cheddar') {
-          if (!e.targetSide || e.room === CHEDDAR_CONFIG.startRoom) {
+          if (CHEDDAR_CONFIG.doorSide === 'left' || CHEDDAR_CONFIG.doorSide === 'right') {
+            e.targetSide = CHEDDAR_CONFIG.doorSide;
+          } else if (!e.targetSide || e.room === CHEDDAR_CONFIG.startRoom) {
             e.targetSide = rng() < 0.5 ? 'left' : 'right';
           }
           choices = CHEDDAR_CONFIG.routes[e.targetSide]?.[e.room] || choices;

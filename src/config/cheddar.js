@@ -13,12 +13,12 @@ export const CHEDDAR_CONFIG = {
   id: 'cheddar',
   name: CHEDDAR_NAME,
   startNight: 3,
-  role: 'Luz 2 s en puerta · Noche 3+',
+  role: 'Puerta derecha · Luz 2 s · Noche 3+',
   summary:
-    'Salsa cheddar hirviendo que sale de la cocina y ataca por una puerta al azar. Se frena manteniendo la luz 2 segundos.',
+    'Salsa cheddar hirviendo que sale de la cocina y ataca siempre por la puerta derecha. Se frena manteniendo la luz 2 segundos.',
   startRoom: 'cam3',
   moveInterval: 5.0,
-  doorSide: 'both',
+  doorSide: 'right',
   stepKind: 'wet',
   accent: '#fb923c',
 
@@ -45,7 +45,7 @@ export const CHEDDAR_CONFIG = {
     'door-right': 1.0,
   },
 
-  // Rutas según la puerta objetivo elegida al azar al salir de la cocina
+  // Rutas según puerta objetivo (si doorSide es 'left' o 'right' usa siempre esa puerta; si es 'both', elige al azar)
   routes: {
     left: {
       cam3: [
@@ -77,28 +77,25 @@ export const CHEDDAR_CONFIG = {
     },
   },
 
-  // Transiciones generales (referencia para inspección de rutas)
+  // Transiciones generales (ruta activa hacia la puerta derecha)
   transitions: {
     cam3: [
       { to: 'cam9', weight: 0.55 },
       { to: 'cam2', weight: 0.45 },
     ],
     cam2: [
-      { to: 'cam5', weight: 0.35 },
-      { to: 'cam6', weight: 0.35 },
-      { to: 'cam8', weight: 0.3 },
+      { to: 'cam8', weight: 0.52 },
+      { to: 'cam6', weight: 0.48 },
     ],
     cam9: [
-      { to: 'cam5', weight: 0.4 },
-      { to: 'cam6', weight: 0.35 },
-      { to: 'cam8', weight: 0.25 },
+      { to: 'cam8', weight: 0.55 },
+      { to: 'cam6', weight: 0.45 },
     ],
     cam8: [{ to: 'cam6', weight: 1.0 }],
-    cam5: [{ to: 'door-left', weight: 1.0 }],
     cam6: [{ to: 'door-right', weight: 1.0 }],
   },
 
   retreatRooms: ['cam3'],
-  tip: 'Cuando escuches burbujeo y chisporroteo cerca, encendé la luz de ese lado y mantenela unos 2 segundos para hacer retroceder a Cheddar. Cerrar la puerta lo hace golpear y gasta energía extra.',
+  tip: 'Cuando escuches burbujeo y chisporroteo acercarse por la derecha, encendé la luz derecha y mantenela unos 2 segundos para hacer retroceder a Cheddar. Cerrar la puerta lo hace golpear y gasta energía extra.',
   artTodo: 'TODO: reemplazar placeholder/silueta de Cheddar por arte final en public/img/characters/cheddar.png',
 };
