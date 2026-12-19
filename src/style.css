@@ -641,7 +641,7 @@ body.reduce-flicker .menu-grain-layer::before {
 .menu-header {
   position: relative;
   z-index: 6;
-  max-width: clamp(270px, 33vw, 520px);
+  max-width: clamp(300px, 44vw, 780px);
   padding: clamp(0.45rem, 2.4dvh, 1.8rem) 0 0 clamp(0.35rem, 2.2vw, 2.2rem);
   pointer-events: auto;
 }
@@ -649,7 +649,7 @@ body.reduce-flicker .menu-grain-layer::before {
 .menu-kicker {
   margin: 0 0 clamp(0.2rem, 0.8dvh, 0.45rem);
   font-family: var(--mono);
-  font-size: clamp(0.76rem, 1.55dvh, 0.92rem);
+  font-size: clamp(0.85rem, 1.8dvh, 1.1rem);
   letter-spacing: 3px;
   color: #f87171;
   font-weight: 700;
@@ -659,7 +659,7 @@ body.reduce-flicker .menu-grain-layer::before {
 .menu-title {
   margin: 0;
   font-family: var(--mono);
-  font-size: clamp(1.65rem, min(4.1vw, 6.2dvh), 3.45rem);
+  font-size: clamp(1.9rem, min(4.6vw, 7dvh), 4.2rem);
   font-weight: 900;
   line-height: 1.06;
   letter-spacing: -0.5px;
@@ -794,9 +794,9 @@ body.reduce-flicker .menu-char-fundador.is-fading {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(0.18rem, 0.85dvh, 0.45rem);
-  max-width: clamp(275px, 29vw, 430px);
-  padding: 0 0 clamp(0.65rem, 3.2dvh, 2.4rem) clamp(0.35rem, 2.2vw, 2.2rem);
+  gap: clamp(0.3rem, 1.4dvh, 0.9rem);
+  max-width: clamp(300px, 36vw, 600px);
+  padding: 0 0 clamp(1rem, 6dvh, 4.5rem) clamp(0.35rem, 2.2vw, 2.2rem);
   pointer-events: auto;
 }
 
@@ -808,9 +808,9 @@ body.reduce-flicker .menu-char-fundador.is-fading {
   background: none;
   border: none;
   border-radius: 6px;
-  padding: clamp(0.32rem, 0.9dvh, 0.55rem) 0.45rem;
+  padding: clamp(0.32rem, 0.9dvh, 0.6rem) 0.45rem;
   font-family: var(--mono);
-  font-size: clamp(1rem, min(2.2vw, 3.1dvh), 1.42rem);
+  font-size: clamp(1.3rem, min(2.8vw, 4.4dvh), 2.4rem);
   font-weight: 700;
   color: #f8fafc;
   text-align: left;
@@ -844,7 +844,7 @@ body.reduce-flicker .menu-char-fundador.is-fading {
 .menu-sub {
   display: block;
   font-family: var(--sans);
-  font-size: clamp(0.82rem, 1.55dvh, 0.94rem);
+  font-size: clamp(1.05rem, 2.4dvh, 1.45rem);
   font-weight: 500;
   line-height: 1.3;
   color: #cbd5e1;
@@ -955,7 +955,7 @@ body.reduce-flicker .menu-char-fundador.is-fading {
     bottom: auto;
     width: calc(100% + 28px);
     margin-left: -14px;
-    height: clamp(195px, 34dvh, 330px);
+    height: clamp(195px, 40dvh, 440px);
     flex-shrink: 0;
     align-items: flex-end;
     justify-content: center;
@@ -975,6 +975,7 @@ body.reduce-flicker .menu-char-fundador.is-fading {
   .menu-nav {
     width: 100%;
     max-width: 100%;
+    margin-top: auto;
     padding: 0.15rem 0 0.4rem;
     gap: 0.35rem;
   }
@@ -995,8 +996,9 @@ body.reduce-flicker .menu-char-fundador.is-fading {
     transform: none;
   }
 
-  .menu-link-label {
-    font-size: 17px;
+  .menu-link-label,
+  .menu-cursor {
+    font-size: 20px;
   }
 
   .menu-sub {
@@ -1045,13 +1047,13 @@ body.reduce-flicker .menu-char-fundador.is-fading {
   }
 
   .menu-kicker {
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     letter-spacing: 2px;
     margin-bottom: 0.12rem;
   }
 
   .menu-title {
-    font-size: clamp(1.16rem, 5.2dvh, 1.62rem);
+    font-size: clamp(1.35rem, 6.6dvh, 2rem);
     line-height: 1.05;
   }
 
@@ -1065,9 +1067,12 @@ body.reduce-flicker .menu-char-fundador.is-fading {
     display: none;
   }
 
+  /* Menú anclado ABAJO a la izquierda (como en la portada clásica), con scroll si falta altura */
   .menu-nav {
     grid-column: 1;
     grid-row: 2;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     max-width: 100%;
     min-height: 0;
@@ -1075,28 +1080,34 @@ body.reduce-flicker .menu-char-fundador.is-fading {
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
-    padding: 0.1rem 0.25rem 0.35rem 0;
-    gap: 0.28rem;
+    padding: 0.2rem 0.25rem max(0.4rem, 1.5dvh) 0;
+    gap: 0.1rem;
+  }
+
+  .menu-nav > .menu-link:first-child {
+    margin-top: auto;
   }
 
   .menu-link {
-    width: 100%;
+    width: auto;
     min-height: 44px;
-    padding: 0.38rem 0.45rem;
-    font-size: 16px;
-    background: rgba(8, 6, 12, 0.7);
-    border: 1px solid rgba(148, 163, 184, 0.2);
+    padding: 0.2rem 0.4rem;
+    background: none;
+    border: none;
   }
 
   .menu-link.is-selected:not(:disabled),
+  .menu-link:hover:not(:disabled),
   .menu-link:focus-visible {
-    border-color: rgba(251, 191, 36, 0.65);
-    background: rgba(24, 16, 18, 0.86);
-    transform: none;
+    transform: translateX(4px);
   }
 
   .menu-link-label {
-    font-size: 16px;
+    font-size: clamp(20px, 6.4dvh, 26px);
+  }
+
+  .menu-cursor {
+    font-size: clamp(20px, 6.4dvh, 26px);
   }
 
   .menu-sub {
