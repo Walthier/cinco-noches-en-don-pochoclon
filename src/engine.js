@@ -28,7 +28,7 @@ export class GameEngine {
     this.dpr = 1;
 
     this.mode = 'warning'; // 'warning' | 'menu' | 'intro' | 'playing' | 'blackout' | 'jumpscare' | 'win' | 'gameover'
-    this.settings = { reduceFlicker: false, subtitles: true };
+    this.settings = { reduceFlicker: false, subtitles: true, explicitSubtitles: false };
     this.time = 0;
     this.frameTick = 0;
     this.rafId = null;
@@ -56,8 +56,12 @@ export class GameEngine {
     this.rightDoorTarget = false;
     this.leftDoor = 0;
     this.rightDoor = 0;
+    this.doorCooldown = { left: 0, right: 0 };
     this.leftLight = false;
     this.rightLight = false;
+    this.leftLightLevel = 0;
+    this.rightLightLevel = 0;
+    this.doorDarkness = 0;
     this.knockShake = 0;
     this.hitBoxes = {};
 
@@ -88,7 +92,7 @@ export class GameEngine {
   applySettings(settings) {
     this.settings = { ...this.settings, ...settings };
     audio.applySettings(this.settings);
-    if (!this.settings.subtitles) {
+    if (!this.settings.subtitles && !this.settings.explicitSubtitles) {
       this.cb.onSubtitle('');
       this.cb.onAudioCue('');
     }
@@ -127,6 +131,10 @@ export class GameEngine {
     this.cameras.reset();
     this.leftLight = false;
     this.rightLight = false;
+    this.leftLightLevel = 0;
+    this.rightLightLevel = 0;
+    this.doorDarkness = 0;
+    this.doorCooldown = { left: 0, right: 0 };
     audio.setLightBuzz(false);
     audio.stopBlackoutMusic();
     audio.startAmbience('menu');
@@ -166,8 +174,12 @@ export class GameEngine {
     this.rightDoorTarget = false;
     this.leftDoor = 0;
     this.rightDoor = 0;
+    this.doorCooldown = { left: 0, right: 0 };
     this.leftLight = false;
     this.rightLight = false;
+    this.leftLightLevel = 0;
+    this.rightLightLevel = 0;
+    this.doorDarkness = 0;
     this.knockShake = 0;
     this.keys.clear();
     this.edgeTurn = 0;
@@ -225,6 +237,11 @@ export class GameEngine {
 
   toggleDoor(side) {
     if (this.mode !== 'playing' || this.cameras.targetOpen) return;
+    if (this.doorCooldown[side] > 0) {
+      audio.playSwitchClick(side === 'left' ? -0.8 : 0.8, false);
+      return;
+    }
+    this.doorCooldown[side] = GAME_CONFIG.DOOR_COOLDOWN_SEC;
     if (side === 'left') {
       this.leftDoorTarget = !this.leftDoorTarget;
       audio.playDoorToggle(-0.8, this.leftDoorTarget);
@@ -291,8 +308,11 @@ export class GameEngine {
     this.edgeTurn = dir;
   }
 
-  _showCue(text, duration = 2.6) {
-    if (!this.settings.subtitles) return;
+  _showCue(soundText, explicitText = null, duration = 2.6) {
+    const useExplicit = Boolean(this.settings.explicitSubtitles);
+    if (!useExplicit && !this.settings.subtitles) return;
+    const text = useExplicit ? explicitText || soundText : soundText;
+    if (!text) return;
     this.cueCaption = { text, timer: duration };
     this.cb.onAudioCue(text);
   }
@@ -320,7 +340,11 @@ export class GameEngine {
     // Entre 9 y 15 segundos de suspenso antes del ataque final (posible salvarse si faltan segundos para las 6 AM)
     this.blackoutAttackAt = 9.5 + Math.random() * 5.0;
     this.cb.onModeChange('blackout', {});
-    this._showCue('[Se cortó la energía — oscuridad total]', 3.5);
+    this._showCue(
+      'Corte eléctrico — zumbido apagándose',
+      '[Se cortó la energía — oscuridad total]',
+      3.5
+    );
     this._pushHud(true);
   }
 
@@ -368,7 +392,7 @@ export class GameEngine {
       p.timer = 0;
       audio.playPhoneRing();
       this.cb.onPhoneState(true, true);
-      this._showCue('[Suena el teléfono]', 2.0);
+      this._showCue('Timbre de teléfono', '[Suena el teléfono]', 2.0);
     } else if (p.phase === 'ringing' && p.timer >= 2.1) {
       p.phase = 'talking';
       p.timer = 0;
@@ -390,7 +414,7 @@ export class GameEngine {
       }
       if (activeIdx !== p.lineIndex) {
         p.lineIndex = activeIdx;
-        if (this.settings.subtitles) {
+        if (this.settings.subtitles || this.settings.explicitSubtitles) {
           this.cb.onSubtitle(activeLine ? `Martín: "${activeLine.text}"` : '');
         }
       }
@@ -436,41 +460,74 @@ export class GameEngine {
 
   _handleAIEvents(events) {
     for (const ev of events) {
-      const sideLabel = ev.side === 'left' || ev.pan < -0.25 ? 'izquierda' : ev.side === 'right' || ev.pan > 0.25 ? 'derecha' : 'al frente';
+      const sideLabel =
+        ev.side === 'left' || ev.pan < -0.25
+          ? 'izquierda'
+          : ev.side === 'right' || ev.pan > 0.25
+          ? 'derecha'
+          : 'al frente';
+      const sidePrep = sideLabel === 'al frente' ? 'al frente' : `a la ${sideLabel}`;
+      const name = ANIMATRONICS[ev.id]?.name || 'Algo';
+
       switch (ev.type) {
-        case 'step':
+        case 'step': {
           audio.playFootstep(ev.pan, ev.proximity, ev.kind);
-          if (ev.proximity > 0.6) {
-            this._showCue(`[Pasos metálicos cerca — ${sideLabel}]`, 2.0);
+          if (ev.proximity > 0.55) {
+            const soundDesc =
+              ev.kind === 'rattle'
+                ? `Cascabeleo ${sidePrep}`
+                : ev.kind === 'hollow'
+                ? `Crujido hueco ${sidePrep}`
+                : `Pasos ${sidePrep}`;
+            this._showCue(soundDesc, `[${name} se acerca — ${sideLabel}]`, 2.0);
           }
           break;
+        }
         case 'vent':
           audio.playVentNoise(ev.pan);
-          this._showCue(`[Ruido en los conductos — ${sideLabel}]`, 2.2);
+          this._showCue(`Algo se arrastra ${sidePrep}`, `[${name} en los conductos — ${sideLabel}]`, 2.2);
           break;
         case 'laugh':
           audio.playLaugh(ev.pan, ev.pitch || 1);
-          this._showCue(`[Risa lejana — ${sideLabel}]`, 2.4);
+          this._showCue(`Risa lejana ${sidePrep}`, `[Risa de ${name} — ${sideLabel}]`, 2.4);
           break;
-        case 'door-arrive':
+        case 'door-arrive': {
           audio.playFootstep(ev.pan, 1.0, ev.kind);
-          this._showCue(`[¡Algo llegó a la puerta ${sideLabel}!]`, 2.6);
+          const soundNear =
+            ev.kind === 'rattle'
+              ? `Cascabeleo cerca ${sidePrep}`
+              : ev.kind === 'wet'
+              ? `Chisporroteo cerca ${sidePrep}`
+              : ev.kind === 'hollow'
+              ? `Crujido seco cerca ${sidePrep}`
+              : `Pasos fuertes ${sidePrep}`;
+          this._showCue(soundNear, `[${name} en la puerta ${sideLabel}]`, 2.4);
           break;
-        case 'door-warn':
+        }
+        case 'door-warn': {
           audio.playWhisperCue(ev.pan);
-          this._showCue(`[Respiración metálica — puerta ${sideLabel}]`, 2.2);
+          const warnSound =
+            ev.id === 'cheddar'
+              ? `Chisporroteo fuerte ${sidePrep}`
+              : `Respiración metálica ${sidePrep}`;
+          this._showCue(warnSound, `[¡${name} está por atacar en puerta ${sideLabel}!]`, 2.2);
           break;
+        }
         case 'door-knock':
           audio.playDoorKnock(ev.pan);
           this.knockShake = 0.85;
-          this._showCue(`[Golpes fuertes en la puerta ${sideLabel}]`, 2.4);
+          this._showCue(
+            `Golpes metálicos ${sidePrep}`,
+            `[Golpes en puerta ${sideLabel} — ${name} se retiró]`,
+            2.2
+          );
           break;
         case 'spotted':
           audio.playSpotted(ev.pan);
           break;
         case 'cheddar-hide':
           audio.playCheddarHide(ev.pan);
-          this._showCue('[Cheddar se escondió al verlo en cámara]', 2.4);
+          this._showCue(null, `[${name} se escondió al verlo en cámara]`, 2.2);
           break;
         case 'cascaron-lock':
           audio.playCascaronLock(ev.pan);
@@ -516,7 +573,19 @@ export class GameEngine {
       0,
       1
     );
+    this.doorCooldown.left = Math.max(0, this.doorCooldown.left - dt);
+    this.doorCooldown.right = Math.max(0, this.doorCooldown.right - dt);
     this.knockShake = Math.max(0, this.knockShake - dt * 2.4);
+
+    // Transiciones suaves de luz de pasillo y oscurecimiento por amenaza en puerta
+    const hasDoorThreat =
+      this.mode === 'playing' &&
+      Boolean(this.ai.getDoorOccupant('left') || this.ai.getDoorOccupant('right'));
+    const darkSpeed = this.settings.reduceFlicker ? 2.6 : 4.8;
+    const lightSpeed = this.settings.reduceFlicker ? 5.2 : 14.0;
+    this.doorDarkness = lerp(this.doorDarkness, hasDoorThreat ? 1 : 0, 1 - Math.exp(-darkSpeed * dt));
+    this.leftLightLevel = lerp(this.leftLightLevel, this.leftLight ? 1 : 0, 1 - Math.exp(-lightSpeed * dt));
+    this.rightLightLevel = lerp(this.rightLightLevel, this.rightLight ? 1 : 0, 1 - Math.exp(-lightSpeed * dt));
 
     if (this.mode === 'playing') {
       // Reloj (12 AM a 6 AM)
@@ -553,11 +622,14 @@ export class GameEngine {
       this._updatePan(dt);
       this._updatePhone(dt);
 
-      // IA de los 4 animatrónicos
+      // IA de los animatrónicos (estado exacto de puertas cerradas)
       const events = this.ai.update(dt, {
         elapsed: this.elapsed,
         viewedCam: this.cameras.viewedCam,
-        doors: { left: this.leftDoor > 0.72, right: this.rightDoor > 0.72 },
+        doors: {
+          left: this.leftDoor >= 0.85 && this.leftDoorTarget,
+          right: this.rightDoor >= 0.85 && this.rightDoorTarget,
+        },
         lights: { left: this.leftLight, right: this.rightLight },
         cam3Down: this.cameras.cam3Down,
         blackout: false,
@@ -578,7 +650,11 @@ export class GameEngine {
       if (this.blackoutTimer >= 2.2 && !this.blackoutMusicStarted) {
         this.blackoutMusicStarted = true;
         audio.startBlackoutMusic();
-        this._showCue('[Cajita musical en la puerta izquierda...]', 3.0);
+        this._showCue(
+          'Melodía metálica a la izquierda',
+          '[Cajita musical — Don Pollo en la puerta izquierda]',
+          3.0
+        );
       }
       if (this.blackoutTimer >= 2.2 && this.blackoutTimer < this.blackoutAttackAt - 2.0) {
         const flick = this.settings.reduceFlicker ? 0.65 : Math.sin(this.time * 13) > -0.2 ? 0.88 : 0.22;
@@ -638,6 +714,11 @@ export class GameEngine {
           rightDoorTarget: this.rightDoorTarget,
           leftLight: this.leftLight,
           rightLight: this.rightLight,
+          leftLightLevel: this.leftLightLevel,
+          rightLightLevel: this.rightLightLevel,
+          leftDoorCooldown: this.doorCooldown.left / GAME_CONFIG.DOOR_COOLDOWN_SEC,
+          rightDoorCooldown: this.doorCooldown.right / GAME_CONFIG.DOOR_COOLDOWN_SEC,
+          doorDarkness: this.doorDarkness,
           leftAnim: this.ai.getDoorOccupant('left'),
           rightAnim: this.ai.getDoorOccupant('right'),
           blackout: this.mode === 'blackout',

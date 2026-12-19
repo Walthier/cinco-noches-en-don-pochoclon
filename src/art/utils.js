@@ -32,7 +32,7 @@ export function drawRadialGlow(ctx, x, y, rInner, rOuter, colorInner, colorOuter
  */
 export function safeFlicker(t, seed = 1, reduceFlicker = false, min = 0.55) {
   if (reduceFlicker) {
-    return min + (1 - min) * (0.86 + 0.08 * Math.sin(t * 1.4 + seed));
+    return min + (1 - min) * 0.9;
   }
   const wave =
     Math.sin(t * 17.3 + seed * 3.1) * 0.4 +

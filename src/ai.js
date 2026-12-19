@@ -175,30 +175,49 @@ export class AnimatronicAI {
       if (inDoor) {
         const side = e.room === 'door-left' ? 'left' : 'right';
         const pan = side === 'left' ? -0.9 : 0.9;
-        if (doors[side]) {
+        const doorClosedNow = Boolean(doors[side]);
+        const leaveAfter = 2.6 + (e.level > 12 ? 0.7 : 0);
+
+        const retreatFromDoor = () => {
+          const dest =
+            id === 'cheddar'
+              ? 'cam3'
+              : def.retreatRooms[Math.floor(rng() * def.retreatRooms.length)];
+          e.room = dest;
+          e.doorTimer = 0;
+          e.blockedTimer = 0;
+          e.halfWarned = false;
+          e.spotted = false;
+          e.moveTimer = -2.2; // Pequeño respiro justo tras bloquearlo
+          events.push({ type: 'door-knock', id, side, pan, to: dest });
+        };
+
+        // El temporizador de ataque siempre avanza: abrir y cerrar rápido no reinicia ni pausa el ataque
+        e.doorTimer += dt;
+
+        if (doorClosedNow) {
           e.blockedTimer += dt;
-          const leaveAfter = 2.6 + (e.level > 12 ? 0.7 : 0);
           if (e.blockedTimer >= leaveAfter) {
-            const dest =
-              id === 'cheddar'
-                ? 'cam3'
-                : def.retreatRooms[Math.floor(rng() * def.retreatRooms.length)];
-            e.room = dest;
-            e.doorTimer = 0;
-            e.blockedTimer = 0;
-            e.halfWarned = false;
-            e.spotted = false;
-            e.moveTimer = -2.2; // Pequeño respiro justo tras bloquearlo
-            events.push({ type: 'door-knock', id, side, pan, to: dest });
+            retreatFromDoor();
+            continue;
           }
         } else {
-          e.blockedTimer = Math.max(0, e.blockedTimer - dt * 0.5);
-          e.doorTimer += dt;
-          if (!e.halfWarned && e.doorTimer >= e.doorMax * 0.48) {
-            e.halfWarned = true;
+          // Si abre la puerta antes de que se retire, pierde el progreso de bloqueo acumulado
+          e.blockedTimer = 0;
+        }
+
+        if (!e.halfWarned && e.doorTimer >= e.doorMax * 0.48) {
+          e.halfWarned = true;
+          if (!doorClosedNow) {
             events.push({ type: 'door-warn', id, side, pan });
           }
-          if (e.doorTimer >= e.doorMax) {
+        }
+
+        // En el momento exacto del ataque se evalúa el estado real de la puerta
+        if (e.doorTimer >= e.doorMax) {
+          if (doorClosedNow) {
+            retreatFromDoor();
+          } else {
             events.push({ type: 'jumpscare', id, side, pan });
             return events;
           }

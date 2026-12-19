@@ -8,7 +8,7 @@
 import { drawCharacter } from './characters.js';
 import { clamp, drawFilmGrain, drawRadialGlow, drawVignette, roundRect, safeFlicker } from './utils.js';
 
-function drawWallPanel(ctx, x, y, w, h, isLeft, doorClosed, lightOn, disabled, keyDoor, keyLight) {
+function drawWallPanel(ctx, x, y, w, h, isLeft, doorClosed, lightOn, disabled, keyDoor, keyLight, doorCooldown = 0) {
   // Caja metálica industrial montada en la pared
   ctx.fillStyle = disabled ? '#141418' : '#2a2d34';
   roundRect(ctx, x, y, w, h, 8);
@@ -36,8 +36,11 @@ function drawWallPanel(ctx, x, y, w, h, isLeft, doorClosed, lightOn, disabled, k
 
   // Botón PUERTA (arriba)
   const dy = y + pad;
+  const onCooldown = !disabled && doorCooldown > 0.01;
   if (disabled) {
     ctx.fillStyle = '#22181a';
+  } else if (onCooldown) {
+    ctx.fillStyle = doorClosed ? '#14532d' : '#5f1919';
   } else if (doorClosed) {
     ctx.fillStyle = '#16a34a';
     drawRadialGlow(ctx, x + w * 0.5, dy + bh * 0.5, 6, bw * 0.95, 'rgba(34,197,94,0.45)');
@@ -51,10 +54,20 @@ function drawWallPanel(ctx, x, y, w, h, isLeft, doorClosed, lightOn, disabled, k
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  ctx.fillStyle = disabled ? '#52525b' : '#f8fafc';
+  // Barra sutil de cooldown de 1 segundo
+  if (onCooldown) {
+    ctx.save();
+    roundRect(ctx, x + pad, dy, bw, bh, 6);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
+    ctx.fillRect(x + pad, dy + bh - 5, bw * clamp(doorCooldown, 0, 1), 5);
+    ctx.restore();
+  }
+
+  ctx.fillStyle = disabled ? '#52525b' : onCooldown ? '#cbd5e1' : '#f8fafc';
   ctx.font = '800 11px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(doorClosed ? 'CERRADA' : 'PUERTA', x + w * 0.5, dy + bh * 0.5 - 2);
+  ctx.fillText(onCooldown ? 'ESPERÁ' : doorClosed ? 'CERRADA' : 'PUERTA', x + w * 0.5, dy + bh * 0.5 - 2);
   ctx.font = '700 10px monospace';
   ctx.fillStyle = disabled ? '#3f3f46' : 'rgba(255,255,255,0.78)';
   ctx.fillText(`[${keyDoor}]`, x + w * 0.5, dy + bh * 0.5 + 12);
@@ -89,27 +102,32 @@ function drawWallPanel(ctx, x, y, w, h, isLeft, doorClosed, lightOn, disabled, k
   };
 }
 
-function drawDoorway(ctx, x, y, w, h, closedAmt, lightOn, animId, t, blackout, blackoutEyes, side, reduceFlicker, panOffset) {
+function drawDoorway(ctx, x, y, w, h, closedAmt, lightLevel, animId, t, blackout, blackoutEyes, side, reduceFlicker, panOffset) {
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
 
-  // Fondo profundo del pasillo (capa 0 con ligero parallax extra)
-  const flick = lightOn && !blackout ? safeFlicker(t, side === 'left' ? 3 : 8, reduceFlicker, 0.55) : 0;
-  ctx.fillStyle = '#040406';
+  // Fondo profundo del pasillo (oscuro por defecto)
+  const flick = lightLevel > 0.01 && !blackout
+    ? (reduceFlicker ? 0.94 : safeFlicker(t, side === 'left' ? 3 : 8, false, 0.58))
+    : 0;
+  const beam = clamp(lightLevel * flick, 0, 1);
+
+  ctx.fillStyle = '#030305';
   ctx.fillRect(x, y, w, h);
 
-  if (lightOn && !blackout) {
-    const g = ctx.createRadialGradient(x + w * 0.5, y + h * 0.35, 10, x + w * 0.5, y + h * 0.5, h * 0.72);
-    g.addColorStop(0, `rgba(226, 232, 240, ${(0.36 * flick).toFixed(3)})`);
-    g.addColorStop(0.65, `rgba(120, 128, 138, ${(0.14 * flick).toFixed(3)})`);
-    g.addColorStop(1, 'rgba(6, 6, 10, 0.95)');
+  if (beam > 0.015 && !blackout) {
+    // Haz de luz del pasillo (más tenue y con contraluz dramático si hay una amenaza acechando)
+    const g = ctx.createRadialGradient(x + w * 0.5, y + h * 0.36, 12, x + w * 0.5, y + h * 0.52, h * 0.74);
+    g.addColorStop(0, `rgba(215, 226, 238, ${(0.38 * beam).toFixed(3)})`);
+    g.addColorStop(0.58, `rgba(110, 122, 136, ${(0.16 * beam).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(4, 4, 7, 0.96)');
     ctx.fillStyle = g;
     ctx.fillRect(x, y, w, h);
 
     // Líneas simples de perspectiva del pasillo iluminado
-    ctx.strokeStyle = `rgba(20, 22, 28, ${(0.55 * flick).toFixed(2)})`;
+    ctx.strokeStyle = `rgba(18, 20, 26, ${(0.55 * beam).toFixed(2)})`;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(x, y + h * 0.75);
@@ -117,33 +135,33 @@ function drawDoorway(ctx, x, y, w, h, closedAmt, lightOn, animId, t, blackout, b
     ctx.stroke();
   }
 
-  // Animatrónico acechando en la puerta
-  if (animId && !blackout) {
-    if (lightOn) {
-      drawCharacter(ctx, animId, {
-        x: x + w * (side === 'left' ? 0.54 : 0.46) - panOffset * 28,
-        y: y + h * 0.98,
-        scale: 1.48,
-        t,
-        jawOpen: 0.25,
-        staring: true,
-        tilt: side === 'left' ? 0.08 : -0.08,
-        glowEyes: true,
-      });
-    } else {
-      // Silueta casi imperceptible en la oscuridad si el jugador mira con atención
-      ctx.save();
-      ctx.globalAlpha = 0.24;
-      drawCharacter(ctx, animId, {
-        x: x + w * (side === 'left' ? 0.54 : 0.46) - panOffset * 28,
-        y: y + h * 0.98,
-        scale: 1.48,
-        t,
-        silhouette: true,
-        glowEyes: false,
-      });
-      ctx.restore();
-    }
+  // Animatrónico acechando en la puerta: invisible a oscuras; solo se distingue su silueta al encender la luz de ese lado
+  if (animId && !blackout && beam > 0.04) {
+    // Contraluz sutil detrás de la silueta para recortarla con nitidez sobre el pasillo oscuro
+    drawRadialGlow(
+      ctx,
+      x + w * (side === 'left' ? 0.52 : 0.48),
+      y + h * 0.46,
+      14,
+      w * 0.85,
+      `rgba(205, 220, 235, ${(0.28 * beam).toFixed(3)})`,
+      'rgba(0,0,0,0)'
+    );
+
+    ctx.save();
+    ctx.globalAlpha = clamp(beam * 1.05, 0, 0.96);
+    drawCharacter(ctx, animId, {
+      x: x + w * (side === 'left' ? 0.54 : 0.46) - panOffset * 28,
+      y: y + h * 0.98,
+      scale: 1.48,
+      t: reduceFlicker ? 0 : t,
+      jawOpen: 0.2,
+      staring: true,
+      silhouette: true,
+      tilt: side === 'left' ? 0.08 : -0.08,
+      glowEyes: true,
+    });
+    ctx.restore();
   }
 
   // Ojos brillantes de Don Pollo durante el apagón en la puerta izquierda
@@ -221,6 +239,11 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     rightDoorTarget = false,
     leftLight = false,
     rightLight = false,
+    leftLightLevel = leftLight ? 1 : 0,
+    rightLightLevel = rightLight ? 1 : 0,
+    leftDoorCooldown = 0,
+    rightDoorCooldown = 0,
+    doorDarkness = 0,
     leftAnim = null,
     rightAnim = null,
     blackout = false,
@@ -337,12 +360,13 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
     ctx.font = '700 8px monospace';
     ctx.fillText('ALTA TENSIÓN', -187, -138);
 
-    // Luz cálida central de techo
+    // Luz cálida central de techo (se atenúa casi por completo si hay amenaza en puerta)
+    const officeLit = 1 - clamp(doorDarkness, 0, 1) * 0.92;
     const ceilingFlick = safeFlicker(t, 2, reduceFlicker, power < 15 ? 0.25 : 0.72);
-    drawRadialGlow(ctx, 0, -140, 20, 440, `rgba(255, 224, 178, ${(0.18 * ceilingFlick).toFixed(3)})`);
+    drawRadialGlow(ctx, 0, -140, 20, 440, `rgba(255, 224, 178, ${(0.18 * ceilingFlick * officeLit).toFixed(3)})`);
 
     // Luz roja de emergencia pulsando suavemente
-    const emergencyPulse = reduceFlicker ? 0.14 : 0.08 + (0.12 + (power < 25 ? 0.16 : 0)) * (0.5 + 0.5 * Math.sin(t * 2.6));
+    const emergencyPulse = (reduceFlicker ? 0.14 : 0.08 + (0.12 + (power < 25 ? 0.16 : 0)) * (0.5 + 0.5 * Math.sin(t * 2.6))) * officeLit;
     drawRadialGlow(ctx, 0, -280, 10, 520, `rgba(220, 38, 38, ${emergencyPulse.toFixed(3)})`);
   }
 
@@ -353,8 +377,8 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
   const leftDoorX = -565;
   const rightDoorX = 565 - doorW;
 
-  drawDoorway(ctx, leftDoorX, doorY, doorW, doorH, leftDoor, leftLight, leftAnim, t, blackout, blackoutEyes, 'left', reduceFlicker, panX);
-  drawDoorway(ctx, rightDoorX, doorY, doorW, doorH, rightDoor, rightLight, rightAnim, t, blackout, blackoutEyes, 'right', reduceFlicker, panX);
+  drawDoorway(ctx, leftDoorX, doorY, doorW, doorH, leftDoor, leftLightLevel, leftAnim, t, blackout, blackoutEyes, 'left', reduceFlicker, panX);
+  drawDoorway(ctx, rightDoorX, doorY, doorW, doorH, rightDoor, rightLightLevel, rightAnim, t, blackout, blackoutEyes, 'right', reduceFlicker, panX);
 
   const panelW = 76;
   const panelH = 148;
@@ -362,8 +386,8 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
   const leftPanelX = leftDoorX + doorW + 10; // -339 .. -263 (cerca de la puerta para celular)
   const rightPanelX = rightDoorX - panelW - 10; // 263 .. 339
 
-  const leftHits = drawWallPanel(ctx, leftPanelX, panelY, panelW, panelH, true, leftDoorTarget, leftLight, blackout, 'Q', 'Z');
-  const rightHits = drawWallPanel(ctx, rightPanelX, panelY, panelW, panelH, false, rightDoorTarget, rightLight, blackout, 'E', 'X');
+  const leftHits = drawWallPanel(ctx, leftPanelX, panelY, panelW, panelH, true, leftDoorTarget, leftLight, blackout, 'Q', 'Z', leftDoorCooldown);
+  const rightHits = drawWallPanel(ctx, rightPanelX, panelY, panelW, panelH, false, rightDoorTarget, rightLight, blackout, 'E', 'X', rightDoorCooldown);
 
   ctx.restore(); // fin capa 1
 
@@ -503,11 +527,63 @@ export function drawOffice(ctx, w, h, t, state, frameTick) {
   ctx.restore(); // fin transform cámara
 
   // ==========================
+  // CAPA 3.5: CAPA DE OSCURIDAD POR AMENAZA EN PUERTA
+  // Cuando hay un animatrónico en la puerta, la oficina queda casi a oscuras;
+  // solo se distingue su silueta si el jugador enciende la luz de ese lado.
+  // ==========================
+  if (!blackout && doorDarkness > 0.01) {
+    const darkAlpha = clamp(doorDarkness * 0.88, 0, 0.9);
+    ctx.fillStyle = `rgba(2, 2, 5, ${darkAlpha.toFixed(3)})`;
+    ctx.fillRect(0, 0, w, h);
+
+    // Re-proyectamos sobre la sombra únicamente la puerta iluminada (silueta) y los paneles tenues de pared
+    ctx.save();
+    ctx.translate(w * 0.5 + shakeX, h * 0.5 + shakeY);
+    ctx.scale(scale, scale);
+    ctx.translate(-camX, 0);
+
+    if (leftLightLevel > 0.02) {
+      drawDoorway(ctx, leftDoorX, doorY, doorW, doorH, leftDoor, leftLightLevel, leftAnim, t, false, 0, 'left', reduceFlicker, panX);
+      drawRadialGlow(
+        ctx,
+        leftDoorX + doorW * 0.72,
+        doorY + doorH * 0.52,
+        16,
+        290,
+        `rgba(205, 220, 235, ${(0.16 * leftLightLevel).toFixed(3)})`,
+        'rgba(0,0,0,0)'
+      );
+    }
+    if (rightLightLevel > 0.02) {
+      drawDoorway(ctx, rightDoorX, doorY, doorW, doorH, rightDoor, rightLightLevel, rightAnim, t, false, 0, 'right', reduceFlicker, panX);
+      drawRadialGlow(
+        ctx,
+        rightDoorX + doorW * 0.28,
+        doorY + doorH * 0.52,
+        16,
+        290,
+        `rgba(205, 220, 235, ${(0.16 * rightLightLevel).toFixed(3)})`,
+        'rgba(0,0,0,0)'
+      );
+    }
+
+    // Mantenemos los botones físicos de pared tenuemente visibles en la oscuridad para poder operar puertas/luces
+    ctx.save();
+    ctx.globalAlpha = 0.62;
+    drawWallPanel(ctx, leftPanelX, panelY, panelW, panelH, true, leftDoorTarget, leftLight, false, 'Q', 'Z', leftDoorCooldown);
+    drawWallPanel(ctx, rightPanelX, panelY, panelW, panelH, false, rightDoorTarget, rightLight, false, 'E', 'X', rightDoorCooldown);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ==========================
   // CAPA 4: ATMÓSFERA, GRANO Y VIÑETA (espacio de pantalla)
   // ==========================
   if (!blackout) {
-    drawFilmGrain(ctx, w, h, reduceFlicker ? 0.035 : 0.075, frameTick);
-    drawVignette(ctx, w, h, power < 20 ? 0.88 : 0.78, '4,2,6');
+    drawFilmGrain(ctx, w, h, reduceFlicker ? 0.03 : 0.068, frameTick);
+    const vig = Math.max(power < 20 ? 0.88 : 0.78, 0.78 + doorDarkness * 0.16);
+    drawVignette(ctx, w, h, vig, '4,2,6');
   } else {
     drawVignette(ctx, w, h, 0.96, '0,0,0');
   }

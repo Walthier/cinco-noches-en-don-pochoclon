@@ -18,8 +18,9 @@ export const GAME_CONFIG = {
   CAM3_GLITCH_MAX_OK: 30,
   CAM3_GLITCH_MIN_DOWN: 7,
   CAM3_GLITCH_MAX_DOWN: 13,
-  // Tiempo de animación de puerta, tablet y susto
+  // Tiempo de animación de puerta, cooldown anti-spam, tablet y susto
   DOOR_SPEED: 6.5, // ~0.15 s en cerrar/abrir (respuesta firme y justa)
+  DOOR_COOLDOWN_SEC: 1.0, // Cooldown de 1 segundo entre acciones de puerta
   TABLET_SPEED: 5.5, // ~0.18 s en levantar/bajar
   JUMPSCARE_DURATION: 1.45,
 };

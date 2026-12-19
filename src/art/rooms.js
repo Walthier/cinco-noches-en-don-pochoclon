@@ -286,9 +286,8 @@ export function drawCam4Deposito(ctx, w, h, t, present, reduceFlicker) {
     ctx.stroke();
   }
 
-  // Foco desnudo colgando
-  const sway = reduceFlicker ? 0 : Math.sin(t * 1.3) * 8;
-  const bx = w * 0.45 + sway;
+  // Foco desnudo fijo (cámara fija sin balanceo)
+  const bx = w * 0.45;
   const by = h * 0.19;
   ctx.strokeStyle = '#2d3133';
   ctx.lineWidth = 2;
@@ -296,7 +295,7 @@ export function drawCam4Deposito(ctx, w, h, t, present, reduceFlicker) {
   ctx.moveTo(w * 0.45, 0);
   ctx.lineTo(bx, by);
   ctx.stroke();
-  const flick = safeFlicker(t, 7, reduceFlicker, 0.5);
+  const flick = safeFlicker(t, 7, reduceFlicker, 0.75);
   ctx.fillStyle = `rgba(255, 228, 175, ${(0.8 * flick).toFixed(2)})`;
   ctx.beginPath();
   ctx.arc(bx, by + 4, 4, 0, Math.PI * 2);
@@ -438,29 +437,26 @@ export function drawCameraFeed(ctx, w, h, camId, t, present, camState, reduceFli
     ctx.font = `600 ${Math.max(12, Math.round(w * 0.018))}px monospace`;
     ctx.fillText('CAM 03 · SOLO AUDIO DISPONIBLE', w * 0.5, h * 0.53);
   } else {
-    // Paneo lento automático estilo cámara de seguridad
-    const drift = Math.sin(t * 0.42) * 0.035;
+    // Cámara fija (imagen estática de CCTV sin paneo, con estática leve)
     ctx.save();
-    const zoom = 1.08;
-    ctx.translate(w * 0.5, h * 0.5);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-w * (0.5 + drift), -h * 0.5);
-
     const drawer = ROOM_DRAWERS[camId] || drawCam1Escenario;
-    drawer(ctx, w, h, t, present, reduceFlicker);
+    // Se pasa tiempo fijo (0) para mantener la toma quieta como cámara de seguridad fija
+    drawer(ctx, w, h, 0, present, true);
     ctx.restore();
 
     // Tinte frío CCTV de visión nocturna
     ctx.fillStyle = 'rgba(30, 58, 48, 0.22)';
     ctx.fillRect(0, 0, w, h);
 
-    // Grano continuo sutil
-    drawFilmGrain(ctx, w, h, reduceFlicker ? 0.05 : 0.11, frameTick);
+    // Estática leve continua
+    drawFilmGrain(ctx, w, h, reduceFlicker ? 0.028 : 0.06, frameTick);
 
-    // Línea de barrido ocasional
-    const scanY = (t * 95) % h;
-    ctx.fillStyle = 'rgba(210, 245, 230, 0.06)';
-    ctx.fillRect(0, scanY, w, 18);
+    // Línea de barrido muy sutil (desactivada con reducir parpadeo)
+    if (!reduceFlicker) {
+      const scanY = (t * 68) % h;
+      ctx.fillStyle = 'rgba(210, 245, 230, 0.035)';
+      ctx.fillRect(0, scanY, w, 14);
+    }
   }
 
   // Ráfaga de estática al cambiar de cámara o cuando un animatrónico se mueve en la sala vista

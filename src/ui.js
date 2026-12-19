@@ -56,6 +56,7 @@ export class UIController {
       setMuted: document.getElementById('set-muted'),
       setFlicker: document.getElementById('set-flicker'),
       setSubtitles: document.getElementById('set-subtitles'),
+      setExplicitSubtitles: document.getElementById('set-explicit-subtitles'),
 
       btnHudMute: document.getElementById('btn-hud-mute'),
       btnHudFs: document.getElementById('btn-hud-fs'),
@@ -223,9 +224,18 @@ export class UIController {
         muted: e.setMuted.checked,
         reduceFlicker: e.setFlicker.checked,
         subtitles: e.setSubtitles.checked,
+        explicitSubtitles: e.setExplicitSubtitles.checked,
       });
     };
-    [e.setMaster, e.setSfx, e.setVoice, e.setMuted, e.setFlicker, e.setSubtitles].forEach((ctrl) => {
+    [
+      e.setMaster,
+      e.setSfx,
+      e.setVoice,
+      e.setMuted,
+      e.setFlicker,
+      e.setSubtitles,
+      e.setExplicitSubtitles,
+    ].forEach((ctrl) => {
       ctrl.addEventListener('input', emitSettings);
       ctrl.addEventListener('change', emitSettings);
     });
@@ -316,6 +326,7 @@ export class UIController {
     e.setMuted.checked = Boolean(settings.muted);
     e.setFlicker.checked = Boolean(settings.reduceFlicker);
     e.setSubtitles.checked = Boolean(settings.subtitles);
+    e.setExplicitSubtitles.checked = Boolean(settings.explicitSubtitles);
 
     e.btnMenuMute.setAttribute('aria-pressed', String(settings.muted));
     e.btnMenuMute.textContent = settings.muted ? '🔇 Silencio' : '🔊 Audio';

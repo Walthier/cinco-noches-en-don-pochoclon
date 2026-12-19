@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS = {
   muted: false,
   reduceFlicker: false,
   subtitles: true,
+  explicitSubtitles: false,
 };
 
 export function loadSave() {
@@ -104,6 +105,7 @@ export function loadSettings() {
       muted: Boolean(p.muted),
       reduceFlicker: Boolean(p.reduceFlicker),
       subtitles: p.subtitles === undefined ? true : Boolean(p.subtitles),
+      explicitSubtitles: Boolean(p.explicitSubtitles),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
