@@ -1,0 +1,769 @@
+/**
+ * Motor de audio 100% Web Audio API (sin archivos externos) con panorámica estéreo.
+ * Incluye zumbido de ventilador, hum eléctrico, pasos metálicos, golpes en puerta,
+ * ruidos en conductos, risa lejana, teléfono, voz filtrada, tablet, cajita musical
+ * original de apagón, susto final con compresor de seguridad y campana de las 6 AM.
+ */
+
+class HorrorAudio {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.sfx = null;
+    this.ambient = null;
+    this.voice = null;
+    this.noiseBuffer = null;
+
+    this.fanNodes = null;
+    this.lightBuzzNode = null;
+    this.musicTimer = null;
+    this.musicStep = 0;
+
+    this.settings = {
+      masterVolume: 0.85,
+      sfxVolume: 0.9,
+      voiceVolume: 0.85,
+      muted: false,
+    };
+  }
+
+  applySettings(settings) {
+    this.settings = { ...this.settings, ...settings };
+    if (!this.ctx || !this.master) return;
+    const now = this.ctx.currentTime;
+    const masterVal = this.settings.muted ? 0 : this.settings.masterVolume;
+    this.master.gain.setTargetAtTime(masterVal, now, 0.03);
+    this.sfx.gain.setTargetAtTime(this.settings.sfxVolume, now, 0.03);
+    this.ambient.gain.setTargetAtTime(this.settings.sfxVolume * 0.72, now, 0.05);
+    this.voice.gain.setTargetAtTime(this.settings.voiceVolume, now, 0.03);
+  }
+
+  unlock() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!this.ctx) {
+      this.ctx = new AudioCtx();
+      const compressor = this.ctx.createDynamicsCompressor();
+      compressor.threshold.value = -10;
+      compressor.knee.value = 14;
+      compressor.ratio.value = 8;
+      compressor.attack.value = 0.003;
+      compressor.release.value = 0.2;
+
+      this.master = this.ctx.createGain();
+      this.sfx = this.ctx.createGain();
+      this.ambient = this.ctx.createGain();
+      this.voice = this.ctx.createGain();
+
+      this.sfx.connect(compressor);
+      this.ambient.connect(compressor);
+      this.voice.connect(compressor);
+      compressor.connect(this.master);
+      this.master.connect(this.ctx.destination);
+
+      this.noiseBuffer = this._createNoiseBuffer(2.0);
+      this.applySettings(this.settings);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  _createNoiseBuffer(seconds) {
+    const length = Math.floor(this.ctx.sampleRate * seconds);
+    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+  }
+
+  _connectPanned(node, destination, pan = 0) {
+    const clamped = Math.max(-1, Math.min(1, pan));
+    if (typeof this.ctx.createStereoPanner === 'function') {
+      const panner = this.ctx.createStereoPanner();
+      panner.pan.value = clamped;
+      node.connect(panner);
+      panner.connect(destination);
+      return panner;
+    }
+    node.connect(destination);
+    return destination;
+  }
+
+  startAmbience(mode = 'office') {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    if (this.fanNodes) {
+      this.setAmbienceLevel(mode);
+      return;
+    }
+
+    const bus = ctx.createGain();
+    bus.gain.value = 0.0001;
+    bus.connect(this.ambient);
+
+    // Zumbido de ventilador (ruido filtrado + ligera modulación)
+    const fanSrc = ctx.createBufferSource();
+    fanSrc.buffer = this.noiseBuffer;
+    fanSrc.loop = true;
+    const fanFilter = ctx.createBiquadFilter();
+    fanFilter.type = 'bandpass';
+    fanFilter.frequency.value = 135;
+    fanFilter.Q.value = 1.6;
+    const fanGain = ctx.createGain();
+    fanGain.gain.value = 0.24;
+
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 7.2;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 16;
+    lfo.connect(lfoGain);
+    lfoGain.connect(fanFilter.frequency);
+
+    fanSrc.connect(fanFilter);
+    fanFilter.connect(fanGain);
+    fanGain.connect(bus);
+
+    // Hum eléctrico de 50 Hz y 100 Hz
+    const hum1 = ctx.createOscillator();
+    hum1.type = 'sine';
+    hum1.frequency.value = 50;
+    const hum2 = ctx.createOscillator();
+    hum2.type = 'triangle';
+    hum2.frequency.value = 100;
+    const humGain = ctx.createGain();
+    humGain.gain.value = 0.045;
+    hum1.connect(humGain);
+    hum2.connect(humGain);
+    humGain.connect(bus);
+
+    // Dron grave sutil de tensión
+    const drone = ctx.createOscillator();
+    drone.type = 'sawtooth';
+    drone.frequency.value = 38;
+    const droneFilter = ctx.createBiquadFilter();
+    droneFilter.type = 'lowpass';
+    droneFilter.frequency.value = 95;
+    const droneGain = ctx.createGain();
+    droneGain.gain.value = 0.04;
+    drone.connect(droneFilter);
+    droneFilter.connect(droneGain);
+    droneGain.connect(bus);
+
+    fanSrc.start();
+    lfo.start();
+    hum1.start();
+    hum2.start();
+    drone.start();
+
+    this.fanNodes = { bus, fanGain, humGain, droneGain, fanSrc, lfo, hum1, hum2, drone };
+    this.setAmbienceLevel(mode);
+  }
+
+  setAmbienceLevel(mode) {
+    if (!this.fanNodes || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const target = mode === 'office' ? 1.0 : mode === 'tablet' ? 0.72 : mode === 'menu' ? 0.52 : mode === 'blackout' ? 0.14 : 0.0001;
+    this.fanNodes.bus.gain.setTargetAtTime(target, now, 0.15);
+    this.fanNodes.fanGain.gain.setTargetAtTime(mode === 'office' ? 0.24 : mode === 'tablet' ? 0.1 : 0.02, now, 0.12);
+    this.fanNodes.humGain.gain.setTargetAtTime(mode === 'blackout' ? 0.002 : 0.045, now, 0.1);
+  }
+
+  stopAmbience() {
+    this.setLightBuzz(false);
+    this.stopBlackoutMusic();
+    if (!this.fanNodes) return;
+    const n = this.fanNodes;
+    this.fanNodes = null;
+    try {
+      n.fanSrc.stop();
+      n.lfo.stop();
+      n.hum1.stop();
+      n.hum2.stop();
+      n.drone.stop();
+      n.bus.disconnect();
+    } catch {
+      // Ignorar si ya fue detenido
+    }
+  }
+
+  setLightBuzz(on, pan = 0) {
+    if (!on) {
+      if (this.lightBuzzNode && this.ctx) {
+        const { osc, gain } = this.lightBuzzNode;
+        this.lightBuzzNode = null;
+        try {
+          gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02);
+          osc.stop(this.ctx.currentTime + 0.08);
+        } catch {}
+      }
+      return;
+    }
+    const ctx = this.unlock();
+    if (!ctx) return;
+    this.setLightBuzz(false);
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = 120;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 340;
+    filter.Q.value = 2.4;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.055, ctx.currentTime + 0.03);
+    osc.connect(filter);
+    filter.connect(gain);
+    this._connectPanned(gain, this.sfx, pan);
+    osc.start();
+    this.lightBuzzNode = { osc, gain };
+  }
+
+  playUiClick() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.045);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+    osc.connect(g);
+    g.connect(this.sfx);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  playSwitchClick(pan = 0, on = true) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(on ? 580 : 340, now);
+    osc.frequency.exponentialRampToValueAtTime(on ? 260 : 140, now + 0.035);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+    osc.connect(g);
+    this._connectPanned(g, this.sfx, pan);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  }
+
+  playDoorToggle(pan = 0, closing = true) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Golpe metálico grave
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(closing ? 130 : 85, now);
+    osc.frequency.exponentialRampToValueAtTime(closing ? 34 : 155, now + 0.2);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = closing ? 420 : 320;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(closing ? 0.34 : 0.18, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+    osc.connect(filter);
+    filter.connect(g);
+    this._connectPanned(g, this.sfx, pan);
+    osc.start(now);
+    osc.stop(now + 0.28);
+
+    // Chirrido de riel metálico
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(closing ? 920 : 640, now);
+    bp.frequency.exponentialRampToValueAtTime(closing ? 280 : 1100, now + 0.18);
+    bp.Q.value = 3.0;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.18, now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    src.connect(bp);
+    bp.connect(ng);
+    this._connectPanned(ng, this.sfx, pan);
+    src.start(now);
+    src.stop(now + 0.24);
+  }
+
+  playTablet(up = true) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(up ? 180 : 480, now);
+    osc.frequency.exponentialRampToValueAtTime(up ? 540 : 140, now + 0.12);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    osc.connect(g);
+    g.connect(this.sfx);
+    osc.start(now);
+    osc.stop(now + 0.15);
+
+    this.playCamSwitch(0.09);
+  }
+
+  playCamSwitch(volume = 0.13) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.value = 2100;
+    hp.Q.value = 0.9;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(volume, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(this.sfx);
+    src.start(now);
+    src.stop(now + 0.095);
+  }
+
+  playFootstep(pan = 0, proximity = 0.5, kind = 'heavy') {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const steps = proximity > 0.7 ? 2 : 1;
+    const vol = 0.08 + proximity * 0.22;
+
+    for (let i = 0; i < steps; i++) {
+      const t = now + i * (kind === 'rattle' ? 0.2 : 0.28);
+      const osc = ctx.createOscillator();
+      osc.type = kind === 'hollow' ? 'sine' : 'triangle';
+      const baseF = kind === 'heavy' ? 88 : kind === 'rattle' ? 165 : kind === 'wet' ? 120 : 210;
+      osc.frequency.setValueAtTime(baseF * (0.94 + Math.random() * 0.12), t);
+      osc.frequency.exponentialRampToValueAtTime(28, t + 0.16);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      osc.connect(g);
+      this._connectPanned(g, this.sfx, pan);
+      osc.start(t);
+      osc.stop(t + 0.2);
+
+      // Toque metálico o viscoso
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = kind === 'wet' ? 520 : kind === 'rattle' ? 1850 : 780;
+      f.Q.value = kind === 'wet' ? 4.2 : 2.2;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(vol * 0.55, t);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+      src.connect(f);
+      f.connect(ng);
+      this._connectPanned(ng, this.sfx, pan);
+      src.start(t);
+      src.stop(t + 0.12);
+    }
+  }
+
+  playDoorKnock(pan = 0) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.22, 0.44].forEach((delay, idx) => {
+      const t = now + delay;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(115 - idx * 8, t);
+      osc.frequency.exponentialRampToValueAtTime(36, t + 0.17);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.38 - idx * 0.05, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      osc.connect(g);
+      this._connectPanned(g, this.sfx, pan);
+      osc.start(t);
+      osc.stop(t + 0.22);
+
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 460;
+      bp.Q.value = 2.0;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.24, t);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      src.connect(bp);
+      bp.connect(ng);
+      this._connectPanned(ng, this.sfx, pan);
+      src.start(t);
+      src.stop(t + 0.14);
+    });
+  }
+
+  playVentNoise(pan = 0) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.16, 0.36].forEach((delay) => {
+      const t = now + delay;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(340 + Math.random() * 260, t);
+      bp.frequency.exponentialRampToValueAtTime(980, t + 0.14);
+      bp.Q.value = 6.0;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.16, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      src.connect(bp);
+      bp.connect(g);
+      this._connectPanned(g, this.sfx, pan);
+      src.start(t);
+      src.stop(t + 0.2);
+    });
+  }
+
+  playLaugh(pan = 0, pitch = 1.0) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [440, 392, 349, 311, 277];
+    notes.forEach((f, i) => {
+      const t = now + i * 0.145;
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f * pitch, t);
+      osc.frequency.exponentialRampToValueAtTime(f * pitch * 0.86, t + 0.11);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 920 * pitch;
+      bp.Q.value = 5.5;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.12, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      osc.connect(bp);
+      bp.connect(g);
+      this._connectPanned(g, this.sfx, pan);
+      osc.start(t);
+      osc.stop(t + 0.14);
+    });
+  }
+
+  playWhisperCue(pan = 0) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1100, now);
+    bp.frequency.exponentialRampToValueAtTime(480, now + 0.42);
+    bp.Q.value = 4.5;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.19, now + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+    src.connect(bp);
+    bp.connect(g);
+    this._connectPanned(g, this.sfx, pan);
+    src.start(now);
+    src.stop(now + 0.48);
+  }
+
+  playSpotted(pan = 0) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Acorde original disonante y tenso al descubrir a alguien en la puerta
+    [77.78, 82.41, 233.08].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = i === 2 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.55);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1100;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.22 / (i + 1), now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+      osc.connect(lp);
+      lp.connect(g);
+      this._connectPanned(g, this.sfx, pan);
+      osc.start(now);
+      osc.stop(now + 0.62);
+    });
+  }
+
+  playCheddarHide(pan = 0) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.34);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.16, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+    osc.connect(g);
+    this._connectPanned(g, this.sfx, pan);
+    osc.start(now);
+    osc.stop(now + 0.38);
+  }
+
+  playCascaronLock(pan = 0) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(92, now);
+    osc.frequency.exponentialRampToValueAtTime(64, now + 0.38);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.18, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    osc.connect(g);
+    this._connectPanned(g, this.sfx, pan);
+    osc.start(now);
+    osc.stop(now + 0.44);
+  }
+
+  playPhoneRing() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.72].forEach((offset) => {
+      for (let i = 0; i < 6; i++) {
+        const t = now + offset + i * 0.065;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = i % 2 === 0 ? 840 : 1060;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.09, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+        osc.connect(g);
+        this._connectPanned(g, this.voice, 0.35);
+        osc.start(t);
+        osc.stop(t + 0.06);
+      }
+    });
+  }
+
+  playPhonePickup() {
+    this.playSwitchClick(0.35, true);
+  }
+
+  playVoiceSyllable(pitchBase = 165) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.075 + Math.random() * 0.07;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(pitchBase * (0.86 + Math.random() * 0.28), now);
+    osc.frequency.linearRampToValueAtTime(pitchBase * (0.82 + Math.random() * 0.22), now + dur);
+
+    // Filtro telefónico (300 Hz – 2.2 kHz)
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 680 + Math.random() * 720;
+    bp.Q.value = 3.2;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.075, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(bp);
+    bp.connect(g);
+    this._connectPanned(g, this.voice, 0.35);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  playPowerDown() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.exponentialRampToValueAtTime(26, now + 1.55);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(900, now);
+    lp.frequency.exponentialRampToValueAtTime(70, now + 1.55);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.3, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(this.sfx);
+    osc.start(now);
+    osc.stop(now + 1.7);
+  }
+
+  /**
+   * Cajita musical inquietante ORIGINAL (escala Fa menor / frigia) para el apagón.
+   */
+  startBlackoutMusic() {
+    const ctx = this.unlock();
+    if (!ctx || this.musicTimer) return;
+    this.musicStep = 0;
+    const melody = [
+      698.46, 830.61, 783.99, 523.25,
+      554.37, 523.25, 415.3, 392.0,
+      698.46, 1046.5, 932.33, 830.61,
+      783.99, 659.25, 698.46, 0,
+    ];
+    const playNote = () => {
+      if (!this.ctx) return;
+      const freq = melody[this.musicStep % melody.length];
+      this.musicStep += 1;
+      if (freq > 0) {
+        const now = this.ctx.currentTime;
+        const drift = 1 + (Math.random() - 0.5) * 0.012;
+        [1, 2.005].forEach((mult, i) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = i === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq * mult * drift, now);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(i === 0 ? 0.12 : 0.035, now + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+          osc.connect(g);
+          this._connectPanned(g, this.sfx, -0.62);
+          osc.start(now);
+          osc.stop(now + 0.75);
+        });
+      }
+    };
+    playNote();
+    this.musicTimer = window.setInterval(playNote, 470);
+  }
+
+  stopBlackoutMusic() {
+    if (this.musicTimer) {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+
+  playJumpscare(whoId = 'pollo') {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    this.stopBlackoutMusic();
+    this.setLightBuzz(false);
+    const now = ctx.currentTime;
+    const dur = 1.25;
+
+    const pitchMap = { pollo: 1.0, cono: 1.18, cheddar: 0.84, cascaron: 1.32 };
+    const mult = pitchMap[whoId] || 1.0;
+
+    // Grito mecánico multicapa original (limitado por DynamicsCompressorNode)
+    [
+      { f1: 290, f2: 145, type: 'sawtooth', gain: 0.28 },
+      { f1: 610, f2: 430, type: 'square', gain: 0.2 },
+      { f1: 980, f2: 720, type: 'sawtooth', gain: 0.16 },
+      { f1: 72, f2: 32, type: 'triangle', gain: 0.42 },
+    ].forEach((layer) => {
+      const osc = ctx.createOscillator();
+      osc.type = layer.type;
+      osc.frequency.setValueAtTime(layer.f1 * mult, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(25, layer.f2 * mult), now + dur);
+
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 34 * mult;
+      const lg = ctx.createGain();
+      lg.gain.value = layer.f1 * 0.14;
+      lfo.connect(lg);
+      lg.connect(osc.frequency);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(layer.gain, now + 0.02);
+      g.gain.setValueAtTime(layer.gain * 0.9, now + dur * 0.72);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(g);
+      g.connect(this.sfx);
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + dur + 0.04);
+      lfo.stop(now + dur + 0.04);
+    });
+
+    // Estallido metálico / estática
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1400 * mult;
+    bp.Q.value = 0.7;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.32, now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.95);
+    src.connect(bp);
+    bp.connect(ng);
+    ng.connect(this.sfx);
+    src.start(now);
+    src.stop(now + dur);
+  }
+
+  playSixAM() {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    this.stopBlackoutMusic();
+    this.setLightBuzz(false);
+    const now = ctx.currentTime;
+
+    // 3 campanadas cálidas y profundas de las 6 AM
+    [0, 1.05, 2.1].forEach((delay) => {
+      const t = now + delay;
+      [523.25, 1046.5, 1567.98].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        osc.type = i === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = f;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.22 / (i + 1), t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+        osc.connect(g);
+        g.connect(this.sfx);
+        osc.start(t);
+        osc.stop(t + 1.85);
+      });
+    });
+
+    // Acorde de alivio / amanecer (Do mayor add9)
+    [261.63, 329.63, 392.0, 587.33].forEach((f) => {
+      const t = now + 1.6;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.8);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+      osc.connect(g);
+      g.connect(this.sfx);
+      osc.start(t);
+      osc.stop(t + 3.7);
+    });
+  }
+}
+
+export const audio = new HorrorAudio();

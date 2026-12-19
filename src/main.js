@@ -1,0 +1,155 @@
+/**
+ * Punto de entrada de "Cinco noches en Don Pochoclón".
+ * Conecta UI, motor de juego, guardado en localStorage, audio y pantalla completa.
+ */
+
+import { audio } from './audio.js';
+import { GameEngine } from './engine.js';
+import {
+  loadSave,
+  loadSettings,
+  recordNightComplete,
+  resetAllProgress,
+  startNewCampaign,
+  writeSettings,
+} from './storage.js';
+import { UIController } from './ui.js';
+
+let save = loadSave();
+let settings = loadSettings();
+let lastCompletedNight = 1;
+
+const canvas = document.getElementById('game-canvas');
+
+async function toggleFullscreen(ui) {
+  const doc = document;
+  const el = doc.documentElement;
+  const isFs = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+
+  try {
+    if (isFs) {
+      if (doc.exitFullscreen) await doc.exitFullscreen();
+      else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+      return;
+    }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (typeof req === 'function') {
+      await req.call(el);
+      return;
+    }
+  } catch {
+    // Continuar al aviso de respaldo
+  }
+
+  engine.resize();
+  ui.showToast(
+    'Tu navegador no permite pantalla completa automática. El juego se ajustó a todo el espacio visible; en celular podés usar Compartir / Menú → «Agregar a pantalla de inicio».'
+  );
+}
+
+const ui = new UIController({
+  onUiClick: () => audio.playUiClick(),
+  onAcceptWarning: ({ reduceFlicker, subtitles }) => {
+    audio.unlock();
+    audio.playUiClick();
+    settings = writeSettings({ ...settings, reduceFlicker, subtitles });
+    ui.syncSettings(settings);
+    engine.applySettings(settings);
+    engine.enterMenu();
+  },
+  onNewGame: () => {
+    audio.playUiClick();
+    save = startNewCampaign();
+    ui.syncSave(save);
+    engine.startNight(1, false);
+  },
+  onContinue: () => {
+    audio.playUiClick();
+    engine.startNight(save.currentNight, false);
+  },
+  onStartCustom: (levels) => {
+    audio.playUiClick();
+    engine.startNight(6, true, levels);
+  },
+  onSettingsChange: (next) => {
+    settings = writeSettings({ ...settings, ...next });
+    ui.syncSettings(settings);
+    engine.applySettings(settings);
+  },
+  onToggleMute: () => {
+    settings = writeSettings({ ...settings, muted: !settings.muted });
+    ui.syncSettings(settings);
+    engine.applySettings(settings);
+    if (!settings.muted) audio.playUiClick();
+  },
+  onToggleFullscreen: () => toggleFullscreen(ui),
+  onResetSave: () => {
+    save = resetAllProgress();
+    ui.syncSave(save);
+    ui.showToast('Progreso reiniciado.');
+  },
+  onToggleTablet: (force) => engine.toggleTablet(force),
+  onSelectCamera: (camId) => engine.selectCamera(camId),
+  onEdgeTurn: (dir) => engine.setEdgeTurn(dir),
+  onHangup: () => engine.hangUpPhone(),
+  onRetry: () => {
+    audio.playUiClick();
+    engine.retryNight();
+  },
+  onBackToMenu: () => {
+    audio.playUiClick();
+    ui.syncSave(save);
+    engine.enterMenu();
+  },
+  onNextNight: () => {
+    audio.playUiClick();
+    const next = Math.min(5, lastCompletedNight + 1);
+    engine.startNight(next, false);
+  },
+});
+
+const engine = new GameEngine(canvas, {
+  onModeChange: (mode, info) => {
+    if (mode === 'win') {
+      lastCompletedNight = info.nightNumber || 1;
+      save = recordNightComplete(info.nightNumber, info.isCustom, info.customLevels);
+      ui.syncSave(save);
+    }
+    ui.setMode(mode, info);
+  },
+  onHudUpdate: (hud) => ui.updateHud(hud),
+  onTabletChange: (isOpen, activeCam, cam3Down) => ui.updateTablet(isOpen, activeCam, cam3Down),
+  onPhoneState: (visible, ringing) => ui.setPhoneState(visible, ringing),
+  onSubtitle: (text) => ui.setSubtitle(text),
+  onAudioCue: (text) => ui.setAudioCue(text),
+});
+
+// Atajos globales (pantalla completa y silencio)
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (e.code === 'KeyM') {
+    settings = writeSettings({ ...settings, muted: !settings.muted });
+    ui.syncSettings(settings);
+    engine.applySettings(settings);
+  } else if (e.code === 'KeyF') {
+    toggleFullscreen(ui);
+  }
+});
+
+// Inicializar respetando prefers-reduced-motion solo la primera vez si no hay ajuste guardado
+try {
+  if (!window.localStorage.getItem('donPochoclon_settings_v1')) {
+    const prefersReduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduce) {
+      settings.reduceFlicker = true;
+    }
+  }
+} catch {
+  // Ignorar si localStorage está bloqueado
+}
+
+ui.syncSettings(settings);
+ui.syncSave(save);
+engine.applySettings(settings);
+ui.setMode('warning');
+engine.start();

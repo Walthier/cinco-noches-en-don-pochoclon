@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#060408">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Cinco noches en Don Pochoclón</title>
+  <meta name="description" content="Juego web original de terror y supervivencia en primera persona ambientado en la pollería abandonada Don Pochoclón.">
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%2309070b' stroke='%23c81e2b' stroke-width='3.5'/%3E%3Cpath d='M22 18c1-7 7-8 10-3 3-6 10-4 10 3' fill='%23b91c1c' stroke='%23f59e0b' stroke-width='2'/%3E%3Cellipse cx='32' cy='35' rx='17' ry='18' fill='%231e1922' stroke='%23f59e0b' stroke-width='2.5'/%3E%3Ccircle cx='25' cy='32' r='4.8' fill='%23050406'/%3E%3Ccircle cx='39' cy='32' r='4.8' fill='%23050406'/%3E%3Ccircle cx='25.5' cy='32' r='1.9' fill='%23ff2e3b'/%3E%3Ccircle cx='39.5' cy='32' r='1.9' fill='%23ff2e3b'/%3E%3Cpolygon points='32,37 25,44 39,44' fill='%23f59e0b'/%3E%3C/svg%3E">
+  <link rel="alternate icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- Lienzo principal a pantalla completa -->
+    <canvas id="game-canvas" aria-label="Escena del juego Cinco noches en Don Pochoclón"></canvas>
+
+    <!-- Rayas sutiles tipo monitor CRT (solo visual, sin bloquear toques) -->
+    <div class="crt-scanlines" aria-hidden="true"></div>
+
+    <!-- Toast de aviso (pantalla completa / PWA) -->
+    <div id="toast-msg" class="toast-msg" role="status" aria-live="polite" hidden></div>
+
+    <!-- =================================================================
+         1. AVISO INICIAL DE SEGURIDAD Y ACCESIBILIDAD
+         ================================================================= -->
+    <section id="screen-warning" class="screen screen-center" aria-labelledby="warn-title">
+      <div class="panel-box warning-box">
+        <span class="tag-alert">⚠ AVISO DE CONTENIDO</span>
+        <h1 id="warn-title" class="panel-title">Antes de empezar</h1>
+        <p class="panel-copy">
+          <strong>Cinco noches en Don Pochoclón</strong> contiene <strong>sustos repentinos</strong>, <strong>sonidos fuertes</strong> y <strong>luces parpadeantes</strong>. Se recomienda jugar con auriculares para distinguir de qué lado vienen los pasos.
+        </p>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="warn-reduce-flicker">
+          <span><strong>Reducir el parpadeo</strong> (desactiva destellos rápidos y luces intermitentes)</span>
+        </label>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="warn-subtitles" checked>
+          <span><strong>Mostrar subtítulos</strong> y pistas sonoras en pantalla</span>
+        </label>
+
+        <button type="button" class="btn-main btn-danger" id="btn-accept-warning">
+          Entendido — Entrar
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         2. MENÚ PRINCIPAL A PANTALLA COMPLETA (FONDO ANIMADO)
+         ================================================================= -->
+    <section id="screen-menu" class="screen screen-menu" aria-labelledby="menu-title" hidden>
+      <div class="menu-top-bar">
+        <span class="menu-badge">TURNO NOCTURNO · 12 AM – 6 AM</span>
+        <div class="menu-top-tools">
+          <button type="button" class="tool-btn" id="btn-menu-mute" aria-pressed="false" aria-label="Silenciar audio">🔊 Audio</button>
+          <button type="button" class="tool-btn" id="btn-menu-fullscreen" aria-label="Pantalla completa">⛶ Pantalla completa</button>
+        </div>
+      </div>
+
+      <div class="menu-content">
+        <p class="menu-kicker">POLLERÍA ABANDONADA</p>
+        <h1 id="menu-title" class="menu-title">
+          Cinco noches en<br><span>Don Pochoclón</span>
+        </h1>
+        <div id="menu-stars" class="menu-stars" aria-label="Progreso completado"></div>
+
+        <nav class="menu-nav" aria-label="Menú principal">
+          <button type="button" class="menu-link" id="btn-new-game">
+            <span class="menu-arrow" aria-hidden="true">›</span> Nueva noche
+          </button>
+          <button type="button" class="menu-link" id="btn-continue">
+            <span class="menu-arrow" aria-hidden="true">›</span> Continuar <small id="continue-label"></small>
+          </button>
+          <button type="button" class="menu-link" id="btn-custom-night">
+            <span class="menu-arrow" aria-hidden="true">›</span> Noche personalizada <small id="custom-lock-label"></small>
+          </button>
+          <button type="button" class="menu-link" id="btn-open-settings">
+            <span class="menu-arrow" aria-hidden="true">›</span> Ajustes
+          </button>
+        </nav>
+
+        <p class="menu-footnote">Obra y personajes 100% originales · HTML5, Canvas 2D y Web Audio API</p>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         3. MODAL: NOCHE PERSONALIZADA (0–20)
+         ================================================================= -->
+    <div id="modal-custom" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="custom-title" hidden>
+      <div class="panel-box custom-box">
+        <div class="modal-head">
+          <h2 id="custom-title" class="panel-title">Noche personalizada</h2>
+          <button type="button" class="tool-btn" id="btn-close-custom" aria-label="Cerrar">✕</button>
+        </div>
+        <p class="panel-copy-sm">Elegí la agresividad de cada mascota entre <strong>0</strong> (inactiva) y <strong>20</strong> (máxima).</p>
+
+        <div id="custom-presets" class="presets-row"></div>
+        <div id="custom-sliders" class="sliders-grid"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-main btn-danger" id="btn-start-custom">Iniciar noche personalizada</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         4. MODAL: AJUSTES Y CONTROLES
+         ================================================================= -->
+    <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <div class="panel-box settings-box">
+        <div class="modal-head">
+          <h2 id="settings-title" class="panel-title">Ajustes y controles</h2>
+          <button type="button" class="tool-btn" id="btn-close-settings" aria-label="Cerrar">✕</button>
+        </div>
+
+        <div class="setting-group">
+          <label class="range-row">
+            <span>Volumen general</span>
+            <input type="range" id="set-master" min="0" max="100" value="85">
+            <output id="out-master">85%</output>
+          </label>
+          <label class="range-row">
+            <span>Efectos y ambiente</span>
+            <input type="range" id="set-sfx" min="0" max="100" value="90">
+            <output id="out-sfx">90%</output>
+          </label>
+          <label class="range-row">
+            <span>Teléfono</span>
+            <input type="range" id="set-voice" min="0" max="100" value="85">
+            <output id="out-voice">85%</output>
+          </label>
+        </div>
+
+        <div class="setting-group">
+          <label class="toggle-row">
+            <input type="checkbox" id="set-muted">
+            <span>Silenciar todo el audio (tecla M)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="set-flicker">
+            <span>Reducir el parpadeo de luces y estática</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="set-subtitles" checked>
+            <span>Subtítulos del teléfono y pistas sonoras</span>
+          </label>
+        </div>
+
+        <div class="controls-card">
+          <h3>Controles rápidos</h3>
+          <ul>
+            <li><strong>Girar cámara:</strong> Mouse en los bordes, arrastrar el dedo, o <code>A/D</code> / <code>←/→</code>.</li>
+            <li><strong>Puertas y luces:</strong> Tocá/hacé clic en los botones de la pared, o usá <code>Q</code>/<code>E</code> (puertas) y <code>Z</code>/<code>X</code> o <code>Shift+Q/E</code> (luces).</li>
+            <li><strong>Tablet de cámaras:</strong> <code>Espacio</code>, <code>S</code>, <code>↓</code>, o tocá/deslizá la barra inferior. Teclas <code>1–6</code> cambian de sala.</li>
+            <li><strong>Pantalla completa:</strong> Tecla <code>F</code> o el botón superior.</li>
+          </ul>
+        </div>
+
+        <div class="modal-actions split-actions">
+          <button type="button" class="tool-btn danger-outline" id="btn-reset-save">Reiniciar progreso</button>
+          <button type="button" class="btn-main" id="btn-settings-done">Guardar y volver</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         5. HUD MÍNIMO DURANTE LA PARTIDA (SIN MENÚS)
+         ================================================================= -->
+    <div id="game-hud" class="game-hud" hidden>
+      <!-- Botones discretos arriba a la izquierda (pantalla completa y silencio) -->
+      <div class="hud-corner-tools">
+        <button type="button" class="mini-hud-btn" id="btn-hud-mute" aria-pressed="false" aria-label="Silenciar">🔊</button>
+        <button type="button" class="mini-hud-btn" id="btn-hud-fs" aria-label="Pantalla completa">⛶</button>
+      </div>
+
+      <!-- Reloj y número de noche arriba a la derecha -->
+      <div class="hud-clock" aria-live="off">
+        <div id="hud-hour" class="hud-hour">12 AM</div>
+        <div id="hud-night" class="hud-night">Noche 1</div>
+      </div>
+
+      <!-- Botón de colgar llamada telefónica (aparece solo mientras suena o habla) -->
+      <button type="button" class="phone-btn" id="btn-hangup" hidden>
+        📞 Colgar llamada
+      </button>
+
+      <!-- Pista sonora breve (accesibilidad / juego sin auriculares) -->
+      <div id="audio-cue" class="audio-cue" aria-live="polite" hidden></div>
+
+      <!-- Subtítulos del teléfono -->
+      <div id="subtitle-box" class="subtitle-box" aria-live="polite" hidden></div>
+
+      <!-- Zonas táctiles laterales discretas para girar cámara en celular -->
+      <button type="button" class="touch-turn touch-turn-left" id="touch-left" aria-label="Mirar a la izquierda">‹</button>
+      <button type="button" class="touch-turn touch-turn-right" id="touch-right" aria-label="Mirar a la derecha">›</button>
+
+      <!-- Energía y barras de uso abajo a la izquierda -->
+      <div class="hud-power" id="hud-power">
+        <div class="power-line">Energía: <strong id="hud-power-val">100%</strong></div>
+        <div class="usage-line">
+          <span>Uso:</span>
+          <div id="hud-usage-bars" class="usage-bars" aria-label="Nivel de consumo eléctrico">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Superficie de la tablet de cámaras (minimapa + REC + botón de sala) -->
+      <div id="camera-overlay" class="camera-overlay" hidden>
+        <div class="cam-header">
+          <span class="cam-rec"><i class="rec-dot"></i> REC</span>
+          <span id="cam-title" class="cam-title">CAM 01 — Escenario Principal</span>
+        </div>
+
+        <div class="cam-map-wrap">
+          <svg class="cam-map-svg" viewBox="0 0 220 190" aria-hidden="true">
+            <!-- Conexiones de pasillos y conductos -->
+            <path d="M110 42 V50 M50 74 H56 M164 74 H170 M74 92 L55 102 M146 92 L165 102 M78 148 H84 M136 148 H142" stroke="#64748b" stroke-width="2" fill="none"/>
+            <!-- Siluetas de salas -->
+            <rect x="74" y="12" width="72" height="30" rx="2"/>
+            <rect x="56" y="50" width="108" height="42" rx="2"/>
+            <rect x="8" y="56" width="42" height="36" rx="2"/>
+            <rect x="170" y="56" width="42" height="36" rx="2"/>
+            <rect x="32" y="102" width="46" height="48" rx="2"/>
+            <rect x="142" y="102" width="46" height="48" rx="2"/>
+            <!-- Oficina del jugador -->
+            <rect x="84" y="138" width="52" height="36" rx="3" class="map-office"/>
+            <text x="110" y="160" text-anchor="middle" class="map-office-txt">OFICINA</text>
+          </svg>
+          <div id="cam-map-buttons" class="cam-map-buttons" role="group" aria-label="Seleccionar cámara"></div>
+        </div>
+      </div>
+
+      <!-- Barra inferior para levantar / bajar la tablet de cámaras -->
+      <button type="button" class="tablet-strip" id="btn-tablet-strip" aria-pressed="false" aria-label="Abrir o cerrar tablet de cámaras">
+        <span id="tablet-strip-label">▲ CÁMARAS ▲</span>
+      </button>
+    </div>
+
+    <!-- =================================================================
+         6. PANTALLA ENTRE NOCHES ("NOCHE X — 12:00 AM")
+         ================================================================= -->
+    <section id="screen-intro" class="screen screen-center screen-dark" hidden>
+      <div class="intro-stack">
+        <p class="intro-time">12:00 AM</p>
+        <h2 id="intro-night" class="intro-night">Noche 1</h2>
+        <p id="intro-sub" class="intro-sub">Turno de prueba</p>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         7. PANTALLA DE 6 AM (CELEBRACIÓN)
+         ================================================================= -->
+    <section id="screen-win" class="screen screen-center screen-win" hidden>
+      <div class="win-stack">
+        <div class="win-clock">
+          <div class="win-digit-window">
+            <span id="win-digit-5" class="win-digit">5</span>
+            <span id="win-digit-6" class="win-digit">6</span>
+          </div>
+          <span class="win-am">AM</span>
+        </div>
+        <h2 id="win-title" class="win-title">¡Sobreviviste a la noche!</h2>
+        <p id="win-text" class="win-text"></p>
+        <div class="win-actions">
+          <button type="button" class="btn-main btn-gold" id="btn-win-next">Siguiente noche →</button>
+          <button type="button" class="btn-main" id="btn-win-menu">Menú principal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         8. PANTALLA DE GAME OVER
+         ================================================================= -->
+    <section id="screen-gameover" class="screen screen-center screen-gameover" hidden>
+      <div class="panel-box gameover-box">
+        <span class="tag-alert">SEÑAL PERDIDA</span>
+        <h2 class="gameover-title">GAME OVER</h2>
+        <p id="go-who" class="go-who">Te atrapó Don Pollo · 2 AM</p>
+        <p id="go-tip" class="go-tip"></p>
+        <div class="modal-actions split-actions">
+          <button type="button" class="btn-main btn-danger" id="btn-retry">Reintentar noche</button>
+          <button type="button" class="btn-main" id="btn-go-menu">Menú principal</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
