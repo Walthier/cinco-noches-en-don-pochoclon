@@ -422,8 +422,8 @@ export function drawCono(ctx, opts = {}) {
 }
 
 /**
- * 3. CHEDDAR — Salsa cheddar viva/mecánica con ojos grandes y chorreantes.
- *    Soporta `opts.hiding` (0..1): al mirarlo por cámara se aplasta y se esconde.
+ * 3. CHEDDAR — Salsa cheddar hirviendo con ojos grandes y chorreantes.
+ *    TODO: reemplazar silueta/placeholder procedural por arte final (ej. public/img/characters/cheddar.png)
  */
 export function drawCheddar(ctx, opts = {}) {
   const {

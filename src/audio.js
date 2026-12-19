@@ -507,21 +507,79 @@ class HorrorAudio {
     });
   }
 
-  playCheddarHide(pan = 0) {
+  /**
+   * Burbujeo y chisporroteo de salsa cheddar hirviendo; el volumen sube según la cercanía (0..1).
+   * TODO: se puede reemplazar por audio grabado en public/audio/cheddar-sizzle.ogg
+   */
+  playCheddarSizzle(pan = 0, proximity = 0.5) {
     const ctx = this.unlock();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(420, now);
-    osc.frequency.exponentialRampToValueAtTime(110, now + 0.34);
+    const prox = Math.max(0.15, Math.min(1, proximity));
+    const sizzleDur = 0.35 + prox * 0.45;
+
+    // Capa 1: chisporroteo agudo de salsa hirviendo (ruido filtrado)
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1900 + prox * 900, now);
+    bp.frequency.linearRampToValueAtTime(2800 + prox * 800, now + sizzleDur);
+    bp.Q.value = 1.4;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, now);
+    ng.gain.linearRampToValueAtTime(0.045 + prox * 0.16, now + 0.06);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + sizzleDur);
+    src.connect(bp);
+    bp.connect(ng);
+    this._connectPanned(ng, this.sfx, pan);
+    src.start(now);
+    src.stop(now + sizzleDur + 0.03);
+
+    // Capa 2: burbujas espesas (pequeños bloop ascendentes)
+    const bubbles = prox > 0.7 ? 5 : prox > 0.4 ? 3 : 2;
+    for (let i = 0; i < bubbles; i++) {
+      const t = now + i * (0.09 + Math.random() * 0.06);
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      const f0 = 165 + Math.random() * 140;
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(f0 * (2.1 + Math.random() * 0.7), t + 0.055);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.035 + prox * 0.11, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
+      osc.connect(g);
+      this._connectPanned(g, this.sfx, pan);
+      osc.start(t);
+      osc.stop(t + 0.075);
+    }
+  }
+
+  playCheddarRetreat(pan = 0) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Siseo descendente al retroceder por la luz
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2400, now);
+    bp.frequency.exponentialRampToValueAtTime(420, now + 0.45);
+    bp.Q.value = 2.2;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.16, now);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
-    osc.connect(g);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+    src.connect(bp);
+    bp.connect(g);
     this._connectPanned(g, this.sfx, pan);
-    osc.start(now);
-    osc.stop(now + 0.38);
+    src.start(now);
+    src.stop(now + 0.5);
+  }
+
+  playCheddarHide(pan = 0) {
+    this.playCheddarRetreat(pan);
   }
 
   playCascaronLock(pan = 0) {

@@ -3,7 +3,7 @@
  * Módulo puro (sin DOM) para poder probar y simular noches completas en Node.
  */
 
-import { ANIMATRONICS, ANIMATRONIC_IDS, ROOM_BY_ID } from './data.js';
+import { ANIMATRONICS, ANIMATRONIC_IDS, CHEDDAR_CONFIG, ROOM_BY_ID } from './data.js';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -51,6 +51,9 @@ export class AnimatronicAI {
         watchTimer: 0,
         hiding: 0,
         frozen: false,
+        targetSide: null,
+        lightRepelTimer: 0,
+        sizzleTimer: 0,
       };
     });
   }
@@ -77,8 +80,8 @@ export class AnimatronicAI {
     const list = [];
     for (const id of ANIMATRONIC_IDS) {
       const e = this.entities[id];
-      // Ocultamos a El Cascarón en noches 1 y 2 cuando está completamente inactivo (nivel 0)
-      if (id === 'cascaron' && e.level === 0 && !this.hasFutureBoost('cascaron')) {
+      // Ocultamos en cámaras a las mascotas completamente inactivas (ej. Cheddar en Noches 1-2, Cascarón antes de su debut)
+      if ((id === 'cascaron' || id === 'cheddar') && e.level === 0 && !this.hasFutureBoost(id)) {
         continue;
       }
       if (e.room === roomId) {
@@ -131,30 +134,6 @@ export class AnimatronicAI {
       const inDoor = e.room === 'door-left' || e.room === 'door-right';
       const camVisible = viewedCam === e.room && !(viewedCam === 'cam3' && cam3Down);
 
-      // Comportamiento especial: CHEDDAR se esconde y retrocede si lo mirás por cámara
-      if (id === 'cheddar' && !inDoor) {
-        if (camVisible && e.room !== 'cam3') {
-          e.watchTimer += dt;
-          e.hiding = clamp(e.watchTimer / def.hideWatchSeconds, 0, 1);
-          if (e.watchTimer >= def.hideWatchSeconds) {
-            const prevRoom = e.room;
-            const back = def.retreatMap[e.room] || 'cam3';
-            e.room = back;
-            e.watchTimer = 0;
-            e.hiding = 0;
-            e.stunnedTimer = def.hideStunSeconds;
-            e.moveTimer = 0;
-            const pan = ROOM_BY_ID[prevRoom]?.pan ?? 0;
-            events.push({ type: 'cheddar-hide', id, pan, from: prevRoom, to: back });
-            events.push({ type: 'cam-static', room: prevRoom });
-            continue;
-          }
-        } else {
-          e.watchTimer = Math.max(0, e.watchTimer - dt * 2.5);
-          e.hiding = Math.max(0, e.hiding - dt * 3.0);
-        }
-      }
-
       // Comportamiento especial: EL CASCARÓN solo se mueve cuando NO lo mirás por cámara
       if (id === 'cascaron' && !inDoor) {
         if (camVisible) {
@@ -169,6 +148,76 @@ export class AnimatronicAI {
         } else {
           e.frozen = false;
         }
+      }
+
+      // Comportamiento especial de CHEDDAR en puerta:
+      // - Se frena manteniendo encendida la luz de ese lado unos 2 segundos.
+      // - Si se cierra la puerta, golpea, gasta energía extra y retrocede.
+      if (id === 'cheddar' && inDoor) {
+        const side = e.room === 'door-left' ? 'left' : 'right';
+        const pan = side === 'left' ? -0.9 : 0.9;
+        const doorClosedNow = Boolean(doors[side]);
+        const lightOnNow = Boolean(lights[side]);
+
+        const resetToKitchen = () => {
+          e.room = CHEDDAR_CONFIG.startRoom;
+          e.targetSide = null;
+          e.doorTimer = 0;
+          e.blockedTimer = 0;
+          e.lightRepelTimer = 0;
+          e.sizzleTimer = 0;
+          e.halfWarned = false;
+          e.spotted = false;
+          e.stunnedTimer = CHEDDAR_CONFIG.repelStunSeconds;
+          e.moveTimer = 0;
+        };
+
+        // Burbujeo/chisporroteo periódico mientras está en la puerta
+        e.sizzleTimer += dt;
+        if (e.sizzleTimer >= CHEDDAR_CONFIG.sizzleIntervalAtDoor) {
+          e.sizzleTimer = 0;
+          events.push({ type: 'cheddar-sizzle', id, side, pan, proximity: 1.0, room: e.room });
+        }
+
+        if (doorClosedNow) {
+          e.lightRepelTimer = 0;
+          e.blockedTimer += dt;
+          e.doorTimer += dt;
+          if (e.blockedTimer >= CHEDDAR_CONFIG.closedDoorBangDelay || e.doorTimer >= e.doorMax) {
+            resetToKitchen();
+            events.push({
+              type: 'cheddar-door-bang',
+              id,
+              side,
+              pan,
+              powerPenalty: CHEDDAR_CONFIG.closedDoorPowerPenalty,
+              to: CHEDDAR_CONFIG.startRoom,
+            });
+            continue;
+          }
+        } else if (lightOnNow) {
+          // Mantener la luz ~2 s hace retroceder a Cheddar (pausa su ataque mientras lo iluminás)
+          e.blockedTimer = 0;
+          e.lightRepelTimer += dt;
+          if (e.lightRepelTimer >= CHEDDAR_CONFIG.lightRepelSeconds) {
+            resetToKitchen();
+            events.push({ type: 'cheddar-repel', id, side, pan, to: CHEDDAR_CONFIG.startRoom });
+            continue;
+          }
+        } else {
+          e.blockedTimer = 0;
+          e.lightRepelTimer = Math.max(0, e.lightRepelTimer - dt * CHEDDAR_CONFIG.lightRepelDecayRate);
+          e.doorTimer += dt;
+          if (!e.halfWarned && e.doorTimer >= e.doorMax * 0.48) {
+            e.halfWarned = true;
+            events.push({ type: 'door-warn', id, side, pan });
+          }
+          if (e.doorTimer >= e.doorMax) {
+            events.push({ type: 'jumpscare', id, side, pan });
+            return events;
+          }
+        }
+        continue;
       }
 
       // Si está esperando en la puerta
@@ -237,7 +286,13 @@ export class AnimatronicAI {
         const roll = Math.floor(rng() * 20) + 1;
         if (roll > e.level) continue;
 
-        const choices = def.transitions[e.room];
+        let choices = def.transitions[e.room];
+        if (id === 'cheddar') {
+          if (!e.targetSide || e.room === CHEDDAR_CONFIG.startRoom) {
+            e.targetSide = rng() < 0.5 ? 'left' : 'right';
+          }
+          choices = CHEDDAR_CONFIG.routes[e.targetSide]?.[e.room] || choices;
+        }
         if (!choices || choices.length === 0) continue;
         const nextRoom = pickWeighted(choices, rng);
 
@@ -257,10 +312,16 @@ export class AnimatronicAI {
           const pan = side === 'left' ? -0.9 : 0.9;
           e.doorTimer = 0;
           e.blockedTimer = 0;
+          e.lightRepelTimer = 0;
+          e.sizzleTimer = 0;
           e.halfWarned = false;
           e.spotted = false;
           e.doorMax = lerp(def.basePatience, def.minPatience, clamp((e.level - 1) / 19, 0, 1));
-          events.push({ type: 'door-arrive', id, side, pan, kind: def.stepKind });
+          if (id === 'cheddar') {
+            events.push({ type: 'cheddar-sizzle', id, side, pan, proximity: 1.0, room: nextRoom, arrived: true });
+          } else {
+            events.push({ type: 'door-arrive', id, side, pan, kind: def.stepKind });
+          }
           if (id === 'cascaron') {
             events.push({ type: 'laugh', id, side, pan, pitch: 0.92 });
           }
@@ -270,7 +331,8 @@ export class AnimatronicAI {
           const isHall = nextRoom === 'cam5' || nextRoom === 'cam6';
           const proximity = isHall ? 0.72 : 0.32;
           if (id === 'cheddar') {
-            events.push({ type: 'vent', id, pan, room: nextRoom });
+            const prox = CHEDDAR_CONFIG.sizzleProximityByRoom[nextRoom] ?? 0.45;
+            events.push({ type: 'cheddar-sizzle', id, pan, proximity: prox, room: nextRoom });
           } else {
             events.push({ type: 'step', id, pan, proximity, kind: def.stepKind, room: nextRoom });
             if (id === 'cono' && isHall && rng() < 0.35) {

@@ -525,9 +525,48 @@ export class GameEngine {
         case 'spotted':
           audio.playSpotted(ev.pan);
           break;
+        case 'cheddar-sizzle': {
+          audio.playCheddarSizzle(ev.pan, ev.proximity ?? 0.5);
+          if ((ev.proximity ?? 0) >= 0.9) {
+            this._showCue(
+              `Burbujeo y chisporroteo cerca ${sidePrep}`,
+              `[${name} hirviendo en puerta ${sideLabel} — mantené la luz 2 s]`,
+              2.2
+            );
+          } else if ((ev.proximity ?? 0) >= 0.48) {
+            this._showCue(
+              `Chisporroteo ${sidePrep}`,
+              `[${name} acercándose — ${sideLabel}]`,
+              2.0
+            );
+          }
+          break;
+        }
+        case 'cheddar-repel':
+          audio.playCheddarRetreat(ev.pan);
+          this._showCue(
+            `Siseo alejándose ${sidePrep}`,
+            `[${name} retrocedió por la luz]`,
+            2.1
+          );
+          break;
+        case 'cheddar-door-bang':
+          audio.playDoorKnock(ev.pan);
+          audio.playCheddarSizzle(ev.pan, 1.0);
+          this.knockShake = 0.95;
+          if (ev.powerPenalty > 0) {
+            this.power = Math.max(0, this.power - ev.powerPenalty);
+            this._pushHud(true);
+          }
+          this._showCue(
+            `Golpe metálico y chisporroteo ${sidePrep}`,
+            `[${name} golpeó la puerta ${sideLabel} (-${ev.powerPenalty || 0}% energía)]`,
+            2.4
+          );
+          break;
         case 'cheddar-hide':
           audio.playCheddarHide(ev.pan);
-          this._showCue(null, `[${name} se escondió al verlo en cámara]`, 2.2);
+          this._showCue(null, `[${name} se escondió]`, 2.2);
           break;
         case 'cascaron-lock':
           audio.playCascaronLock(ev.pan);

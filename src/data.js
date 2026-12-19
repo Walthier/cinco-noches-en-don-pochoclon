@@ -4,9 +4,10 @@
  * agresividad de animatrónicos (0–20), rutas, salas y diálogos del teléfono.
  */
 
+import { CHEDDAR_CONFIG, CHEDDAR_NAME } from './config/cheddar.js';
 import { CAMERA_MAP_VIEWBOX, ROOMS, ROOM_BY_ID, ROOM_COUNT } from './config/rooms.js';
 
-export { CAMERA_MAP_VIEWBOX, ROOMS, ROOM_BY_ID, ROOM_COUNT };
+export { CAMERA_MAP_VIEWBOX, CHEDDAR_CONFIG, CHEDDAR_NAME, ROOMS, ROOM_BY_ID, ROOM_COUNT };
 
 export const GAME_CONFIG = {
   SECONDS_PER_HOUR: 70, // 70 s por hora -> 7 minutos totales (12 AM a 6 AM)
@@ -128,55 +129,7 @@ export const ANIMATRONICS = {
     basePatience: 7.3,
     minPatience: 4.0,
   },
-  cheddar: {
-    id: 'cheddar',
-    name: 'Cheddar',
-    role: 'Se esconde en cámara',
-    summary: 'Salsa cheddar con ojos. Sale de la cocina por los conductos; si lo mirás por cámara, se esconde y retrocede.',
-    startRoom: 'cam3',
-    moveInterval: 5.1,
-    doorSide: 'both',
-    stepKind: 'wet',
-    accent: '#fb923c',
-    hideWatchSeconds: 0.8, // Tiempo mirándolo para que retroceda
-    hideStunSeconds: 9.5,
-    tip: 'Cuando escuches ruidos en los conductos, buscá a Cheddar en CAM 02, CAM 05 o CAM 06: al mirarlo por cámara se asusta y retrocede.',
-    transitions: {
-      cam3: [
-        { to: 'cam9', weight: 0.52 },
-        { to: 'cam2', weight: 0.3 },
-        { to: 'cam5', weight: 0.18 },
-      ],
-      cam9: [
-        { to: 'cam5', weight: 0.44 },
-        { to: 'cam6', weight: 0.44 },
-        { to: 'cam8', weight: 0.12 },
-      ],
-      cam2: [
-        { to: 'cam9', weight: 0.44 },
-        { to: 'cam5', weight: 0.28 },
-        { to: 'cam6', weight: 0.28 },
-      ],
-      cam8: [
-        { to: 'cam6', weight: 0.78 },
-        { to: 'cam9', weight: 0.22 },
-      ],
-      cam5: [{ to: 'door-left', weight: 0.84 }, { to: 'cam9', weight: 0.16 }],
-      cam6: [{ to: 'door-right', weight: 0.84 }, { to: 'cam9', weight: 0.16 }],
-    },
-    retreatMap: {
-      'door-left': 'cam3',
-      'door-right': 'cam3',
-      cam5: 'cam9',
-      cam6: 'cam9',
-      cam8: 'cam9',
-      cam9: 'cam3',
-      cam2: 'cam3',
-      cam3: 'cam3',
-    },
-    basePatience: 6.8,
-    minPatience: 3.9,
-  },
+  cheddar: CHEDDAR_CONFIG,
   cascaron: {
     id: 'cascaron',
     name: 'El Cascarón',
@@ -237,27 +190,25 @@ export const NIGHTS = [
   {
     number: 2,
     label: 'Noche 2',
-    subtitle: 'La cocina despierta',
+    subtitle: 'Doble vigilancia',
     graceSeconds: 10,
     powerMultiplier: 0.96,
-    levels: { pollo: 5, cono: 4, cheddar: 0, cascaron: 0 },
+    levels: { pollo: 4, cono: 3, cheddar: 0, cascaron: 0 },
     hourBoost: {
-      1: { cheddar: 3 },
-      3: { pollo: 1, cono: 1, cheddar: 1 },
-      4: { cheddar: 1 },
+      2: { cono: 1 },
+      4: { pollo: 1, cono: 1 },
     },
   },
   {
     number: 3,
     label: 'Noche 3',
-    subtitle: 'El cuarto prototipo',
+    subtitle: 'Salsa hirviendo',
     graceSeconds: 9,
     powerMultiplier: 1.0,
-    levels: { pollo: 7, cono: 6, cheddar: 5, cascaron: 0 },
+    levels: { pollo: 6, cono: 5, cheddar: 5, cascaron: 0 },
     hourBoost: {
-      1: { cascaron: 5 },
-      3: { cascaron: 2, cheddar: 1 },
-      4: { pollo: 1, cono: 1 },
+      2: { cheddar: 1 },
+      4: { pollo: 1, cono: 1, cheddar: 1 },
     },
   },
   {
